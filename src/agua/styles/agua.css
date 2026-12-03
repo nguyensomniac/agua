@@ -950,23 +950,33 @@ button,
   flex-shrink: 0;
 }
 
-.agua-select-popup {
+.agua-select-positioner {
   z-index: 60;
+  outline: none;
+}
+
+.agua-select-popup {
   min-width: var(--anchor-width);
-  padding: 6px;
   border-radius: 18px;
   background: var(--agua-surface-modal);
   border: 1px solid var(--agua-border);
   box-shadow: var(--agua-shadow-modal);
   outline: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--agua-duration-fast) var(--agua-ease-out),
     transform var(--agua-duration-fast) var(--agua-ease-out),
     filter var(--agua-duration-fast) var(--agua-ease-out);
+}
+
+.agua-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  max-height: var(--available-height);
+  overflow-y: auto;
+  scroll-padding-block: 6px;
 }
 
 .agua-select-popup[data-starting-style],

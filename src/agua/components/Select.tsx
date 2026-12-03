@@ -75,38 +75,43 @@ export function Select<T extends string>({
           className="agua-select-trigger"
           data-invalid={isInvalid ? "true" : "false"}
         >
-          <span className="agua-select-value">
+          <BaseSelect.Value className="agua-select-value">
             {selectedOption?.label ?? value}
-          </span>
+          </BaseSelect.Value>
           <BaseSelect.Icon className="agua-select-chevron">
             <ChevronDownIcon />
           </BaseSelect.Icon>
         </BaseSelect.Trigger>
         <BaseSelect.Portal>
-          <BaseSelect.Positioner alignItemWithTrigger>
+          <BaseSelect.Positioner
+            className="agua-select-positioner"
+            alignItemWithTrigger
+          >
             <BaseSelect.Popup className="agua-select-popup">
-              {options.map((opt) => (
-                <BaseSelect.Item
-                  key={opt.value}
-                  value={opt.value}
-                  disabled={opt.disabled ?? false}
-                  className="agua-select-item"
-                >
-                  <span className="agua-select-item-copy">
-                    <BaseSelect.ItemText className="agua-select-item-label">
-                      {opt.label}
-                    </BaseSelect.ItemText>
-                    {opt.description ? (
-                      <span className="agua-select-item-desc">
-                        {opt.description}
-                      </span>
-                    ) : null}
-                  </span>
-                  <BaseSelect.ItemIndicator className="agua-select-check">
-                    <CheckIcon />
-                  </BaseSelect.ItemIndicator>
-                </BaseSelect.Item>
-              ))}
+              <BaseSelect.List className="agua-select-list">
+                {options.map((opt) => (
+                  <BaseSelect.Item
+                    key={opt.value}
+                    value={opt.value}
+                    disabled={opt.disabled ?? false}
+                    className="agua-select-item"
+                  >
+                    <span className="agua-select-item-copy">
+                      <BaseSelect.ItemText className="agua-select-item-label">
+                        {opt.label}
+                      </BaseSelect.ItemText>
+                      {opt.description ? (
+                        <span className="agua-select-item-desc">
+                          {opt.description}
+                        </span>
+                      ) : null}
+                    </span>
+                    <BaseSelect.ItemIndicator className="agua-select-check">
+                      <CheckIcon />
+                    </BaseSelect.ItemIndicator>
+                  </BaseSelect.Item>
+                ))}
+              </BaseSelect.List>
             </BaseSelect.Popup>
           </BaseSelect.Positioner>
         </BaseSelect.Portal>
