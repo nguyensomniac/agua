@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { SynthesizedAction, VerbDanger } from "../copy/lexicon";
 import {
   command,
@@ -67,43 +67,51 @@ export function Modal<
   body,
   footer,
 }: ModalProps<P, S>) {
-  const primaryCmd = footer?.primary.command as Command | undefined;
-  const secondaryCmd = footer?.secondary?.command as Command | undefined;
+  // Freeze the last open snapshot so callers can clear state (e.g. setSelected(null))
+  // on close without collapsing or flashing the modal mid-exit transition.
+  const snapshotRef = useRef({ size, title, description, body, footer });
+  if (open) {
+    snapshotRef.current = { size, title, description, body, footer };
+  }
+  const active = open ? { size, title, description, body, footer } : snapshotRef.current;
+
+  const primaryCmd = active.footer?.primary.command as Command | undefined;
+  const secondaryCmd = active.footer?.secondary?.command as Command | undefined;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="agua-modal-backdrop" />
-        <Dialog.Popup className="agua-modal-popup" data-size={size}>
+        <Dialog.Popup className="agua-modal-popup" data-size={active.size}>
           <div className="agua-modal-header">
-            <Dialog.Title className="agua-modal-title">{title}</Dialog.Title>
-            {description ? (
+            <Dialog.Title className="agua-modal-title">{active.title}</Dialog.Title>
+            {active.description ? (
               <Dialog.Description className="agua-modal-description">
-                {description}
+                {active.description}
               </Dialog.Description>
             ) : null}
           </div>
 
-          {body ? <div className="agua-modal-body">{body}</div> : null}
+          {active.body ? <div className="agua-modal-body">{active.body}</div> : null}
 
-          {footer && primaryCmd ? (
+          {active.footer && primaryCmd ? (
             <div className="agua-modal-footer">
-              {footer.secondary && secondaryCmd ? (
+              {active.footer.secondary && secondaryCmd ? (
                 secondaryCmd.kind === "async" ? (
                   <Button
                     kind="label"
                     variant="glass"
                     command={secondaryCmd}
-                    disabled={footer.secondary.disabled ?? false}
-                    onPress={footer.secondary.onPress}
+                    disabled={active.footer.secondary.disabled ?? false}
+                    onPress={active.footer.secondary.onPress}
                   />
                 ) : (
                   <Button
                     kind="label"
                     variant="glass"
                     command={secondaryCmd}
-                    disabled={footer.secondary.disabled ?? false}
-                    onPress={footer.secondary.onPress}
+                    disabled={active.footer.secondary.disabled ?? false}
+                    onPress={active.footer.secondary.onPress}
                   />
                 )
               ) : null}
@@ -111,20 +119,20 @@ export function Modal<
                 <Button
                   kind="label"
                   variant="solid"
-                  intent={footer.primary.intent ?? "neutral"}
+                  intent={active.footer.primary.intent ?? "neutral"}
                   command={primaryCmd}
-                  loading={footer.primary.loading ?? false}
-                  disabled={footer.primary.disabled ?? false}
-                  onPress={footer.primary.onPress}
+                  loading={active.footer.primary.loading ?? false}
+                  disabled={active.footer.primary.disabled ?? false}
+                  onPress={active.footer.primary.onPress}
                 />
               ) : (
                 <Button
                   kind="label"
                   variant="solid"
-                  intent={footer.primary.intent ?? "neutral"}
+                  intent={active.footer.primary.intent ?? "neutral"}
                   command={primaryCmd}
-                  disabled={footer.primary.disabled ?? false}
-                  onPress={footer.primary.onPress}
+                  disabled={active.footer.primary.disabled ?? false}
+                  onPress={active.footer.primary.onPress}
                 />
               )}
             </div>
