@@ -21,6 +21,10 @@ const FORBIDDEN_PATTERNS: readonly { name: string; regex: RegExp }[] = [
     name: "raw <select> outside src/agua/ (use Select)",
     regex: /<select\b/g,
   },
+  {
+    name: "horizontal divider <hr> (separate with spacing or tonal surfaces, not lines)",
+    regex: /<hr\b/g,
+  },
 ];
 
 describe("agua repo-wide hygiene ratchet", () => {

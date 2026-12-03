@@ -20,8 +20,6 @@ export function AboutPage() {
         </p>
       </header>
 
-      <div className="about-divider" />
-
       <section className="about-section">
         <h2 className="about-h2">1. Headless behavior, closed surface</h2>
         <p className="about-p">
