@@ -80,6 +80,8 @@
   --agua-shadow-tooltip: 0 4px 12px -4px rgba(0, 0, 0, 0.14);
   --agua-backdrop: rgba(0, 0, 0, 0.16);
   --agua-focus-ring: color-mix(in oklch, var(--agua-accent) 44%, transparent);
+  --agua-focus-ring-positive: color-mix(in oklch, var(--agua-positive) 44%, transparent);
+  --agua-focus-ring-destructive: color-mix(in oklch, var(--agua-destructive) 44%, transparent);
 
   /* Radii (+8px scale) */
   --agua-radius-sm: 12px;
@@ -141,6 +143,8 @@
   --agua-shadow-modal: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
   --agua-backdrop: rgba(0, 0, 0, 0.52);
   --agua-focus-ring: color-mix(in oklch, var(--agua-accent) 55%, transparent);
+  --agua-focus-ring-positive: color-mix(in oklch, var(--agua-positive) 55%, transparent);
+  --agua-focus-ring-destructive: color-mix(in oklch, var(--agua-destructive) 55%, transparent);
 }
 
 *,
@@ -197,6 +201,14 @@ button,
 
 .agua-button:focus-visible {
   box-shadow: 0 0 0 3px var(--agua-focus-ring);
+}
+
+.agua-button[data-intent="positive"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--agua-focus-ring-positive);
+}
+
+.agua-button[data-intent="destructive"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--agua-focus-ring-destructive);
 }
 
 .agua-button:not(:disabled):active {
