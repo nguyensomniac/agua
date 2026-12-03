@@ -1,0 +1,181 @@
+/**
+ * Compile-time proof of Agua's 4-type UX copy system (Command, Label, Prose, Data)
+ * and Uniswap lexicon v2 stress test.
+ */
+import type {
+  ButtonProps,
+  ConfirmModalProps,
+  ListItemProps,
+  ModalProps,
+} from "./index";
+import { command, createLexicon, label, prose, slot } from "./index";
+
+const demoLexicon = createLexicon({
+  nouns: {
+    workspace: { singular: "workspace", plural: "workspaces", article: "a", countable: true },
+  },
+  verbs: {
+    delete: { base: "delete", gerund: "deleting", past: "deleted", danger: "destructive", objects: ["workspace"] },
+    cancel: { base: "cancel", gerund: "canceling", past: "canceled", danger: "safe", objects: [] },
+  },
+});
+
+// 1. Raw strings cannot enter Command slots
+export const badRawStringButton: ButtonProps = {
+  kind: "label",
+  // @ts-expect-error raw string is not a Command
+  command: "Click here",
+};
+
+// 2. Label ("Synced") cannot be put on a Command Button
+export const badLabelOnCommandButton: ButtonProps = {
+  kind: "label",
+  // @ts-expect-error Label cannot be assigned to Command
+  command: label("Synced"),
+};
+
+// 3. SyncCommand cannot enter a loading state (no progress substate)
+// @ts-expect-error SyncCommand cannot take loading: true
+export const badLoadingOnSyncCommand: ButtonProps = {
+  kind: "label",
+  command: command("Cancel"),
+  loading: true,
+};
+
+// Valid: AsyncCommand takes loading cleanly (progress is bundled on the command)
+export const validLoadingAsyncCommand: ButtonProps = {
+  kind: "label",
+  command: command("Save", "Saving"),
+  loading: true,
+};
+
+// 4. className is not part of the public Button API
+export const badClassNameEscape: ButtonProps = {
+  kind: "label",
+  command: command("Save"),
+  // @ts-expect-error className is intentionally omitted from Agua's public API
+  className: "bg-red-500 p-[13px]",
+};
+
+// 5. Status badge inside ListItem rejects Command ("Publish")
+export const badCommandInBadge: ListItemProps = {
+  kind: "static",
+  title: label("Deploy status"),
+  trailing: {
+    kind: "badge",
+    // @ts-expect-error Command cannot be placed in a Label | Data badge slot
+    label: command("Publish"),
+  },
+};
+
+// 6. Modal footer buttons cannot say "Close"
+export const badCloseInModal: ModalProps<ReturnType<typeof command<"Close">>> = {
+  open: true,
+  onOpenChange: () => {},
+  title: label("Details"),
+  footer: {
+    primary: {
+      // @ts-expect-error Modal buttons cannot say "Close"
+      command: command("Close"),
+      onPress: () => {},
+    },
+  },
+};
+
+// 7. Destructive ConfirmModal cannot compile without consequence + reversibility
+// @ts-expect-error destructive action requires consequence and reversibility
+export const badDestructiveConfirm: ConfirmModalProps = {
+  open: true,
+  onOpenChange: () => {},
+  onConfirm: () => {},
+  action: demoLexicon.action("delete", "workspace"),
+};
+
+// Valid destructive confirm compiles cleanly
+export const validDestructiveConfirm: ConfirmModalProps = {
+  open: true,
+  onOpenChange: () => {},
+  onConfirm: () => {},
+  action: demoLexicon.action("delete", "workspace"),
+  consequence: prose("All docs and connected sources in this workspace will be permanently removed."),
+  reversibility: "permanent",
+};
+
+// ============================================================================
+// 8. Uniswap lexicon v2 stress test
+// ============================================================================
+
+declare const tokenSymbolBrand: unique symbol;
+type TokenSymbol = string & { readonly [tokenSymbolBrand]: true };
+const token = (sym: string) => sym as TokenSymbol;
+
+declare const protocolVersionBrand: unique symbol;
+type ProtocolVersion = string & { readonly [protocolVersionBrand]: true };
+const version = (v: "v2" | "v3" | "v4") => v as ProtocolVersion;
+
+export const uniswapLexicon = createLexicon({
+  nouns: {
+    wallet: { singular: "wallet", plural: "wallets", article: "a", countable: true },
+    liquidity: { singular: "liquidity", countable: false },
+    fees: { plural: "fees", pluralOnly: true },
+    position: { singular: "position", plural: "positions", article: "a", countable: true },
+  },
+  verbs: {
+    connect: { base: "connect", gerund: "connecting", past: "connected", danger: "safe", objects: ["wallet"] },
+    add: { base: "add", gerund: "adding", past: "added", danger: "safe", objects: ["liquidity"] },
+    remove: { base: "remove", gerund: "removing", past: "removed", danger: "destructive", objects: ["liquidity", "position"] },
+    collect: { base: "collect", gerund: "collecting", past: "collected", danger: "safe", objects: ["fees"] },
+    approve: {
+      base: "approve",
+      gerund: "approving",
+      past: "approved",
+      danger: "reversible",
+      slots: { object: slot<TokenSymbol>() },
+    },
+    swap: {
+      base: "swap",
+      gerund: "swapping",
+      past: "swapped",
+      danger: "safe",
+      preposition: "for",
+      slots: { object: slot<TokenSymbol>(), target: slot<TokenSymbol>() },
+    },
+    migrate: {
+      base: "migrate",
+      gerund: "migrating",
+      past: "migrated",
+      danger: "reversible",
+      preposition: "to",
+      slots: { object: slot<ProtocolVersion>(), target: slot<ProtocolVersion>() },
+    },
+  },
+});
+
+export const uniConnectWallet = uniswapLexicon.action("connect", "wallet");
+export const uniCollectFees = uniswapLexicon.action("collect", "fees");
+export const uniSwapEthForUsdc = uniswapLexicon.action("swap", {
+  object: token("ETH"),
+  target: token("USDC"),
+});
+export const uniMigrateV3ToV4 = uniswapLexicon.action("migrate", {
+  object: version("v3"),
+  target: version("v4"),
+});
+
+// Selectional restrictions reject nonsense pairings at compile time
+// @ts-expect-error cannot connect liquidity
+export const badConnectLiquidity = uniswapLexicon.action("connect", "liquidity");
+// @ts-expect-error cannot collect wallet
+export const badCollectWallet = uniswapLexicon.action("collect", "wallet");
+// @ts-expect-error cannot add fees
+export const badAddFees = uniswapLexicon.action("add", "fees");
+
+// Parameterized & prepositional slots reject wrong types or missing targets
+// @ts-expect-error raw string is not a branded TokenSymbol
+export const badSwapRawStrings = uniswapLexicon.action("swap", { object: "ETH", target: "USDC" });
+// @ts-expect-error cannot pass ProtocolVersion into TokenSymbol slot
+export const badSwapWrongSlot = uniswapLexicon.action("swap", { object: version("v3"), target: token("USDC") });
+// @ts-expect-error swap requires both object and target
+export const badSwapMissingTarget = uniswapLexicon.action("swap", { object: token("ETH") });
+// @ts-expect-error approve takes a typed slot object, not a static noun key
+export const badApproveStaticNoun = uniswapLexicon.action("approve", "wallet");
