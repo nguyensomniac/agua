@@ -1023,7 +1023,7 @@ button,
 
 .agua-select-check {
   display: inline-flex;
-  color: var(--agua-accent);
+  color: var(--agua-fg-primary);
   flex-shrink: 0;
 }
 

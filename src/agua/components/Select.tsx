@@ -35,11 +35,12 @@ function ChevronDownIcon() {
 
 function CheckIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <circle cx="9" cy="9" r="9" fill="currentColor" />
       <path
-        d="M4.75 10.5L8.25 14L15.25 6.5"
-        stroke="currentColor"
-        strokeWidth="1.9"
+        d="M5.5 9.25L7.85 11.6L12.5 6.6"
+        stroke="var(--agua-surface-modal)"
+        strokeWidth="1.85"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
