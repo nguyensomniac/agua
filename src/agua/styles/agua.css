@@ -359,6 +359,49 @@ button,
   flex-shrink: 0;
 }
 
+.agua-button-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.agua-button-track[data-ready="true"] {
+  transition: width var(--agua-duration-modal) var(--agua-ease-out);
+}
+
+.agua-button-track[data-icon-track="true"],
+.agua-button[data-full-width="true"] .agua-button-track {
+  width: 100%;
+}
+
+.agua-button-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  filter: blur(0px);
+  transition:
+    opacity var(--agua-duration-modal) var(--agua-ease-out),
+    transform var(--agua-duration-modal) var(--agua-ease-out),
+    filter var(--agua-duration-modal) var(--agua-ease-out);
+}
+
+.agua-button-layer[data-active="false"] {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.94);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
 .agua-button[data-size="sm"] .agua-button-icon svg {
   width: 16px;
   height: 16px;
@@ -1176,6 +1219,8 @@ button,
 
 @media (prefers-reduced-motion: reduce) {
   .agua-button,
+  .agua-button-track,
+  .agua-button-layer,
   .agua-list-item,
   .agua-modal-backdrop,
   .agua-modal-popup,

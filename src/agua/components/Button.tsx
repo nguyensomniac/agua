@@ -1,6 +1,12 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { MouseEventHandler, ReactElement } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MouseEventHandler,
+  type ReactElement,
+} from "react";
 import type { AsyncCommand, Command, Data, Label, SyncCommand } from "../copy/types";
 import type {
   AguaButtonIntent,
@@ -106,27 +112,119 @@ export function Button(props: ButtonProps) {
   } = props;
 
   const isIconOnly = kind === "icon";
+  const asyncCommand =
+    kind === "label" && props.command.kind === "async" ? props.command : null;
+  const isAsyncLabel = asyncCommand !== null;
   const variant =
     props.variant ??
     (kind === "option" ? (props.selected ? "solid" : "glass") : "glass");
   const isLoading = props.loading === true;
 
-  const iconContent = isLoading ? (
-    <SpinnerIcon />
-  ) : kind === "icon" ? (
-    props.icon
-  ) : (
-    props.leadingIcon
-  );
+  const trackRef = useRef<HTMLSpanElement | null>(null);
+  const idleRef = useRef<HTMLSpanElement | null>(null);
+  const loadingRef = useRef<HTMLSpanElement | null>(null);
 
-  const visibleLabel =
-    kind === "option"
-      ? props.label
-      : kind === "label"
-        ? isLoading && props.command.kind === "async"
-          ? props.command.progress
-          : props.command.label
-        : null;
+  const idleLabel = kind === "label" ? props.command.label : undefined;
+  const progressLabel = asyncCommand?.progress;
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!isAsyncLabel || !track) return;
+    if (fullWidth) {
+      track.style.width = "";
+      return;
+    }
+    const activeEl = isLoading ? loadingRef.current : idleRef.current;
+    if (!activeEl) return;
+
+    const nextWidth = activeEl.offsetWidth;
+    if (nextWidth > 0) {
+      track.style.width = `${nextWidth}px`;
+    }
+    if (track.dataset.ready !== "true") {
+      const frame = requestAnimationFrame(() => {
+        track.dataset.ready = "true";
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [isAsyncLabel, fullWidth, isLoading, idleLabel, progressLabel, size]);
+
+  useEffect(() => {
+    if (!isAsyncLabel || fullWidth || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const track = trackRef.current;
+    const activeEl = isLoading ? loadingRef.current : idleRef.current;
+    if (!track || !activeEl) return;
+
+    const ro = new ResizeObserver(() => {
+      const nextWidth = activeEl.offsetWidth;
+      if (nextWidth > 0) {
+        track.style.width = `${nextWidth}px`;
+      }
+    });
+    ro.observe(activeEl);
+    return () => ro.disconnect();
+  }, [isAsyncLabel, fullWidth, isLoading]);
+
+  const content = asyncCommand ? (
+    <span ref={trackRef} className="agua-button-track">
+      <span
+        ref={idleRef}
+        className="agua-button-layer"
+        data-active={!isLoading ? "true" : "false"}
+        aria-hidden={isLoading}
+      >
+        {props.leadingIcon ? (
+          <span className="agua-button-icon" aria-hidden="true">
+            {props.leadingIcon}
+          </span>
+        ) : null}
+        {asyncCommand.label}
+      </span>
+      <span
+        ref={loadingRef}
+        className="agua-button-layer"
+        data-active={isLoading ? "true" : "false"}
+        aria-hidden={!isLoading}
+      >
+        <span className="agua-button-icon" aria-hidden="true">
+          <SpinnerIcon />
+        </span>
+        {asyncCommand.progress}
+      </span>
+    </span>
+  ) : isIconOnly ? (
+    <span className="agua-button-track" data-icon-track="true">
+      <span
+        className="agua-button-layer"
+        data-active={!isLoading ? "true" : "false"}
+        aria-hidden={isLoading}
+      >
+        <span className="agua-button-icon" aria-hidden="true">
+          {props.icon}
+        </span>
+      </span>
+      <span
+        className="agua-button-layer"
+        data-active={isLoading ? "true" : "false"}
+        aria-hidden={!isLoading}
+      >
+        <span className="agua-button-icon" aria-hidden="true">
+          <SpinnerIcon />
+        </span>
+      </span>
+    </span>
+  ) : (
+    <>
+      {props.leadingIcon ? (
+        <span className="agua-button-icon" aria-hidden="true">
+          {props.leadingIcon}
+        </span>
+      ) : null}
+      {kind === "option" ? props.label : props.command.label}
+    </>
+  );
 
   const buttonNode = (
     <BaseButton
@@ -142,14 +240,10 @@ export function Button(props: ButtonProps) {
       data-intent={intent}
       data-icon-only={isIconOnly ? "true" : "false"}
       data-full-width={fullWidth ? "true" : "false"}
+      data-loading={isLoading ? "true" : "false"}
       onClick={onPress}
     >
-      {iconContent ? (
-        <span className="agua-button-icon" aria-hidden="true">
-          {iconContent}
-        </span>
-      ) : null}
-      {visibleLabel}
+      {content}
     </BaseButton>
   );
 
