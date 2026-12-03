@@ -398,13 +398,15 @@ button,
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--agua-duration-fast) var(--agua-ease-out),
-    transform var(--agua-duration-fast) var(--agua-ease-out);
+    transform var(--agua-duration-fast) var(--agua-ease-out),
+    filter var(--agua-duration-fast) var(--agua-ease-out);
 }
 
 .agua-tooltip[data-starting-style],
 .agua-tooltip[data-ending-style] {
   opacity: 0;
   transform: scale(0.95);
+  filter: blur(3px);
 }
 
 /* ==========================================================================
@@ -635,7 +637,8 @@ button,
   gap: 22px;
   transition:
     opacity var(--agua-duration-modal) var(--agua-ease-out),
-    transform var(--agua-duration-modal) var(--agua-ease-out);
+    transform var(--agua-duration-modal) var(--agua-ease-out),
+    filter var(--agua-duration-modal) var(--agua-ease-out);
 }
 
 .agua-modal-popup[data-size="sm"] {
@@ -653,7 +656,8 @@ button,
 .agua-modal-popup[data-starting-style],
 .agua-modal-popup[data-ending-style] {
   opacity: 0;
-  transform: translate(-50%, -48%) scale(0.96);
+  transform: translate(-50%, -48.5%) scale(0.965);
+  filter: blur(4px);
 }
 
 .agua-modal-header {
@@ -961,13 +965,15 @@ button,
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--agua-duration-fast) var(--agua-ease-out),
-    transform var(--agua-duration-fast) var(--agua-ease-out);
+    transform var(--agua-duration-fast) var(--agua-ease-out),
+    filter var(--agua-duration-fast) var(--agua-ease-out);
 }
 
 .agua-select-popup[data-starting-style],
 .agua-select-popup[data-ending-style] {
   opacity: 0;
   transform: scale(0.97);
+  filter: blur(3px);
 }
 
 .agua-select-item {
@@ -1115,13 +1121,15 @@ button,
   outline: none;
   transition:
     opacity 180ms var(--agua-ease-out),
-    transform 180ms var(--agua-ease-out);
+    transform 180ms var(--agua-ease-out),
+    filter 180ms var(--agua-ease-out);
 }
 
 .agua-toast[data-starting-style],
 .agua-toast[data-ending-style] {
   opacity: 0;
   transform: translateY(10px) scale(0.97);
+  filter: blur(3px);
 }
 
 .agua-toast-content {
@@ -1161,8 +1169,11 @@ button,
   .agua-list-item,
   .agua-modal-backdrop,
   .agua-modal-popup,
+  .agua-select-popup,
   .agua-tooltip,
+  .agua-toast,
   .agua-field-input {
     transition-duration: 1ms;
+    filter: none !important;
   }
 }
