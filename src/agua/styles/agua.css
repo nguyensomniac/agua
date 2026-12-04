@@ -364,7 +364,8 @@ button,
   background: var(--agua-destructive-tint);
 }
 
-.agua-button-icon {
+.agua-button-icon,
+.agua-button-trailing {
   display: inline-flex;
   align-items: center;
   justify-content: center;

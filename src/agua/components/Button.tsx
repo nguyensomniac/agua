@@ -6,6 +6,7 @@ import {
   useRef,
   type MouseEventHandler,
   type ReactElement,
+  type ReactNode,
 } from "react";
 import type { AsyncCommand, Command, Data, Label, SyncCommand } from "../copy/types";
 import type {
@@ -30,6 +31,7 @@ export type SyncLabelButtonProps = ButtonSharedProps & {
   /** Sync commands have no progress substate and cannot enter loading. */
   loading?: never;
   leadingIcon?: ReactElement;
+  trailing?: ReactNode;
   icon?: never;
   label?: never;
   children?: never;
@@ -40,6 +42,7 @@ export type AsyncLabelButtonProps = ButtonSharedProps & {
   command: AsyncCommand;
   loading?: boolean;
   leadingIcon?: ReactElement;
+  trailing?: ReactNode;
   icon?: never;
   label?: never;
   children?: never;
@@ -52,6 +55,7 @@ export type IconButtonProps = ButtonSharedProps & {
   command: Command;
   loading?: boolean;
   leadingIcon?: never;
+  trailing?: never;
   label?: never;
   children?: never;
 };
@@ -64,6 +68,7 @@ export type OptionButtonProps = ButtonSharedProps & {
   command?: never;
   loading?: never;
   leadingIcon?: ReactElement;
+  trailing?: ReactNode;
   icon?: never;
   children?: never;
 };
@@ -181,6 +186,9 @@ export function Button(props: ButtonProps) {
           </span>
         ) : null}
         {asyncCommand.label}
+        {props.trailing ? (
+          <span className="agua-button-trailing">{props.trailing}</span>
+        ) : null}
       </span>
       <span
         ref={loadingRef}
@@ -223,6 +231,9 @@ export function Button(props: ButtonProps) {
         </span>
       ) : null}
       {kind === "option" ? props.label : props.command.label}
+      {props.trailing ? (
+        <span className="agua-button-trailing">{props.trailing}</span>
+      ) : null}
     </>
   );
 
