@@ -33,6 +33,7 @@
 
 :root {
   --agua-font-sans: "ABC Oracle", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --agua-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Ink */
   --agua-fg-primary: #111111;
@@ -181,6 +182,11 @@ body {
 button,
 [role="button"] {
   cursor: default;
+}
+
+/* Global typography invariant: monospace belongs strictly to semantic code elements */
+:where(code, pre, samp) {
+  font-family: var(--agua-font-mono);
 }
 
 /* ==========================================================================
