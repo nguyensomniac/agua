@@ -446,11 +446,11 @@ export function App() {
           <section className="showcase-section">
             <div className="showcase-section-head">
               <h2 className="showcase-section-title">Elevation</h2>
-              <span className="showcase-section-meta">Lush multi-stop ambient shadows · sm / md / lg / xl</span>
+              <span className="showcase-section-meta">Lush multi-stop ambient shadows · sm / md / lg</span>
             </div>
 
             <div className="showcase-shadow-grid">
-              {(["sm", "md", "lg", "xl"] as const).map((level) => (
+              {(["sm", "md", "lg"] as const).map((level) => (
                 <div
                   key={level}
                   className={`showcase-shadow-tile agua-shadow-${level}`}
