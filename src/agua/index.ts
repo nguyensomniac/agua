@@ -77,6 +77,9 @@ export {
   AGUA_INTENTS,
   AGUA_LIST_SURFACES,
   AGUA_MODAL_SIZES,
+  AGUA_SPACE_PX,
+  AGUA_SPACE_STEPS,
+  AGUA_SPACE_VAR,
   AGUA_SPACES,
 } from "./tokens/types";
 export type {
@@ -87,4 +90,6 @@ export type {
   AguaListSurface,
   AguaModalSize,
   AguaSpace,
+  AguaSpacePx,
+  AguaSpaceStep,
 } from "./tokens/types";

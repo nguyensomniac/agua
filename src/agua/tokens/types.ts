@@ -29,3 +29,33 @@ export type AguaListSurface = (typeof AGUA_LIST_SURFACES)[number];
 
 export const AGUA_SPACES = ["xs", "sm", "md", "lg", "xl"] as const;
 export type AguaSpace = (typeof AGUA_SPACES)[number];
+
+/** Strict 4px spacing grid steps (0px – 32px) backed by `--agua-space-*` CSS variables. */
+export const AGUA_SPACE_STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+export type AguaSpaceStep = (typeof AGUA_SPACE_STEPS)[number];
+
+export const AGUA_SPACE_PX = {
+  0: 0,
+  1: 4,
+  2: 8,
+  3: 12,
+  4: 16,
+  5: 20,
+  6: 24,
+  7: 28,
+  8: 32,
+} as const satisfies Record<AguaSpaceStep, number>;
+
+export type AguaSpacePx = (typeof AGUA_SPACE_PX)[AguaSpaceStep];
+
+export const AGUA_SPACE_VAR = {
+  0: "var(--agua-space-0)",
+  1: "var(--agua-space-1)",
+  2: "var(--agua-space-2)",
+  3: "var(--agua-space-3)",
+  4: "var(--agua-space-4)",
+  5: "var(--agua-space-5)",
+  6: "var(--agua-space-6)",
+  7: "var(--agua-space-7)",
+  8: "var(--agua-space-8)",
+} as const satisfies Record<AguaSpaceStep, string>;
