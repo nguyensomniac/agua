@@ -25,6 +25,10 @@ const FORBIDDEN_PATTERNS: readonly { name: string; regex: RegExp }[] = [
     name: "horizontal divider <hr> (separate with spacing or tonal surfaces, not lines)",
     regex: /<hr\b/g,
   },
+  {
+    name: `command("Close") outside src/agua/ (dismiss via backdrop/Esc, or use Cancel, Done, or a specific action)`,
+    regex: /\bcommand\(\s*["'`]close(?:\s+[^"'`]*)?["'`]/gi,
+  },
 ];
 
 const MONO_VALUE_REGEX =
@@ -137,5 +141,14 @@ describe("agua repo-wide hygiene ratchet", () => {
         `.doc code, pre.snippet, samp { font-family: var(--agua-font-mono); }`,
       ),
     ).toEqual([]);
+  });
+
+  test("close-command rule rejects Close and Close ... but allows specific actions", () => {
+    const closeRule = FORBIDDEN_PATTERNS.find((r) => r.name.includes(`command("Close")`));
+    expect(closeRule).toBeDefined();
+    expect(`command("Close")`.match(closeRule!.regex)).toHaveLength(1);
+    expect(`command('close panel')`.match(closeRule!.regex)).toHaveLength(1);
+    expect(`command("Done")`.match(closeRule!.regex)).toBeNull();
+    expect(`command("Cancel")`.match(closeRule!.regex)).toBeNull();
   });
 });
