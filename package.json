@@ -1,8 +1,20 @@
 {
   "name": "agua",
-  "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "./src/agua/index.ts",
+  "types": "./src/agua/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/agua/index.ts",
+      "import": "./src/agua/index.ts",
+      "default": "./src/agua/index.ts"
+    },
+    "./styles.css": "./src/agua/styles/agua.css"
+  },
+  "files": [
+    "src/agua"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "node scripts/fetch-fonts.mjs && tsc --noEmit && vite build",
@@ -10,10 +22,12 @@
     "test": "bun test",
     "preview": "vite preview"
   },
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0"
+  },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -22,6 +36,8 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^4.5.2",
     "dialkit": "1.4.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
   }

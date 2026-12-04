@@ -45,8 +45,15 @@ export type NonCloseCommand<C extends Command> =
       : C
     : C;
 
+const isDev = Boolean(
+  (typeof import.meta !== "undefined" &&
+    (import.meta as { env?: { DEV?: boolean } }).env?.DEV) ||
+    (typeof globalThis !== "undefined" &&
+      (globalThis as { __DEV__?: boolean }).__DEV__),
+);
+
 function devAssert(condition: boolean, message: string): void {
-  if (!condition && import.meta.env.DEV) {
+  if (!condition && isDev) {
     throw new Error(`[agua/copy] ${message}`);
   }
 }
