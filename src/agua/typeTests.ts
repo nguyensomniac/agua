@@ -179,3 +179,44 @@ export const badSwapWrongSlot = uniswapLexicon.action("swap", { object: version(
 export const badSwapMissingTarget = uniswapLexicon.action("swap", { object: token("ETH") });
 // @ts-expect-error approve takes a typed slot object, not a static noun key
 export const badApproveStaticNoun = uniswapLexicon.action("approve", "wallet");
+
+// ---------------------------------------------------------------------------
+// Lexicon v2.1: NonCloseCommand preservation, optional article, participle, sync
+// ---------------------------------------------------------------------------
+
+const polishLexicon = createLexicon({
+  nouns: {
+    incident: { singular: "incident" },
+    account: { singular: "account" },
+    url: { singular: "URL" },
+  },
+  verbs: {
+    close: { base: "close", gerund: "closing", past: "closed", danger: "reversible", objects: ["incident"] },
+    freeze: { base: "freeze", gerund: "freezing", past: "froze", participle: "frozen", danger: "destructive", objects: ["account"] },
+    copy: { base: "copy", past: "copied", danger: "safe", sync: true, objects: ["url"] },
+  },
+});
+
+const closeIncident = polishLexicon.action("close", "incident");
+const copyUrl = polishLexicon.action("copy", "url");
+export const freezeAccount = polishLexicon.action("freeze", "account");
+
+export const badCloseLexiconModal: ModalProps<typeof closeIncident> = {
+  open: true,
+  onOpenChange: () => {},
+  title: label("Incident"),
+  footer: {
+    primary: {
+      // @ts-expect-error lexicon "close" verb is caught by NonCloseCommand
+      command: closeIncident,
+      onPress: () => {},
+    },
+  },
+};
+
+// @ts-expect-error sync lexicon verb cannot enter loading state
+export const badSyncLexiconLoading: ButtonProps = {
+  kind: "label",
+  command: copyUrl,
+  loading: true,
+};
