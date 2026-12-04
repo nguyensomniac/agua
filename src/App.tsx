@@ -442,6 +442,25 @@ export function App() {
               </div>
             </div>
           </section>
+
+          <section className="showcase-section">
+            <div className="showcase-section-head">
+              <h2 className="showcase-section-title">Elevation</h2>
+              <span className="showcase-section-meta">Lush multi-stop ambient shadows · sm / md / lg / xl</span>
+            </div>
+
+            <div className="showcase-shadow-grid">
+              {(["sm", "md", "lg", "xl"] as const).map((level) => (
+                <div
+                  key={level}
+                  className={`showcase-shadow-tile agua-shadow-${level}`}
+                >
+                  <span className="showcase-shadow-name">{level}</span>
+                  <code className="showcase-shadow-token">{`--agua-shadow-${level}`}</code>
+                </div>
+              ))}
+            </div>
+          </section>
         </main>
       ) : null}
 

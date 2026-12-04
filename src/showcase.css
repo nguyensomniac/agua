@@ -98,7 +98,39 @@
   font-variant-numeric: tabular-nums;
 }
 
+.showcase-shadow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.showcase-shadow-tile {
+  padding: 20px 16px;
+  border-radius: 20px;
+  background: var(--agua-surface-control);
+  border: 1px solid var(--agua-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.showcase-shadow-name {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--agua-fg-primary);
+}
+
+.showcase-shadow-token {
+  font-size: 11.5px;
+  color: var(--agua-fg-tertiary);
+}
+
 @media (max-width: 540px) {
+  .showcase-shadow-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .showcase-labeled-row {
     grid-template-columns: 1fr;
     gap: 8px;

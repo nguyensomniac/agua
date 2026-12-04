@@ -76,9 +76,25 @@
   --agua-warning-tint: rgba(217, 119, 6, 0.12);
   --agua-warning-fg: #a15206;
 
-  /* Elevation */
-  --agua-shadow-modal: 0 12px 36px -16px rgba(0, 0, 0, 0.12);
-  --agua-shadow-tooltip: 0 4px 12px -4px rgba(0, 0, 0, 0.14);
+  /* Elevation (lush multi-stop ambient shadows) */
+  --agua-shadow-none: none;
+  --agua-shadow-sm:
+    0 1px 2px rgba(0, 0, 0, 0.028),
+    0 3px 10px -3px rgba(0, 0, 0, 0.045);
+  --agua-shadow-md:
+    0 1px 2px rgba(0, 0, 0, 0.025),
+    0 6px 16px -4px rgba(0, 0, 0, 0.048),
+    0 20px 44px -12px rgba(0, 0, 0, 0.068);
+  --agua-shadow-lg:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 8px 22px -4px rgba(0, 0, 0, 0.068),
+    0 24px 52px -12px rgba(0, 0, 0, 0.09);
+  --agua-shadow-xl:
+    0 2px 6px rgba(0, 0, 0, 0.035),
+    0 14px 34px -8px rgba(0, 0, 0, 0.085),
+    0 34px 72px -18px rgba(0, 0, 0, 0.12);
+  --agua-shadow-tooltip: var(--agua-shadow-sm);
+  --agua-shadow-modal: var(--agua-shadow-xl);
   --agua-backdrop: rgba(0, 0, 0, 0.16);
   --agua-focus-ring: color-mix(in oklch, var(--agua-accent) 44%, transparent);
   --agua-focus-ring-positive: color-mix(in oklch, var(--agua-positive) 44%, transparent);
@@ -153,7 +169,24 @@
   --agua-warning-tint: rgba(245, 158, 11, 0.18);
   --agua-warning-fg: #fcd34d;
 
-  --agua-shadow-modal: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
+  --agua-shadow-none: none;
+  --agua-shadow-sm:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 6px 16px -4px rgba(0, 0, 0, 0.42);
+  --agua-shadow-md:
+    0 2px 4px rgba(0, 0, 0, 0.28),
+    0 10px 28px -6px rgba(0, 0, 0, 0.46),
+    0 24px 56px -14px rgba(0, 0, 0, 0.56);
+  --agua-shadow-lg:
+    0 2px 6px rgba(0, 0, 0, 0.34),
+    0 14px 36px -6px rgba(0, 0, 0, 0.54),
+    0 30px 68px -14px rgba(0, 0, 0, 0.64);
+  --agua-shadow-xl:
+    0 4px 10px rgba(0, 0, 0, 0.38),
+    0 20px 48px -10px rgba(0, 0, 0, 0.62),
+    0 40px 84px -18px rgba(0, 0, 0, 0.72);
+  --agua-shadow-tooltip: var(--agua-shadow-sm);
+  --agua-shadow-modal: var(--agua-shadow-xl);
   --agua-backdrop: rgba(0, 0, 0, 0.52);
   --agua-focus-ring: color-mix(in oklch, var(--agua-accent) 55%, transparent);
   --agua-focus-ring-positive: color-mix(in oklch, var(--agua-positive) 55%, transparent);
@@ -1034,7 +1067,7 @@ button,
   border-radius: 18px;
   background: var(--agua-surface-modal);
   border: 1px solid var(--agua-border);
-  box-shadow: var(--agua-shadow-modal);
+  box-shadow: var(--agua-shadow-lg);
   outline: none;
   transform-origin: var(--transform-origin);
   transition:
@@ -1198,7 +1231,7 @@ button,
   border-radius: 16px;
   background: var(--agua-surface-modal);
   border: 1px solid var(--agua-border);
-  box-shadow: var(--agua-shadow-modal);
+  box-shadow: var(--agua-shadow-lg);
   color: var(--agua-fg-primary);
   display: flex;
   align-items: center;
@@ -1235,6 +1268,27 @@ button,
   font-size: 13.5px;
   line-height: 1.35;
   color: var(--agua-fg-secondary);
+}
+
+/* Elevation utilities */
+.agua-shadow-none {
+  box-shadow: var(--agua-shadow-none);
+}
+
+.agua-shadow-sm {
+  box-shadow: var(--agua-shadow-sm);
+}
+
+.agua-shadow-md {
+  box-shadow: var(--agua-shadow-md);
+}
+
+.agua-shadow-lg {
+  box-shadow: var(--agua-shadow-lg);
+}
+
+.agua-shadow-xl {
+  box-shadow: var(--agua-shadow-xl);
 }
 
 @media (max-width: 540px) {

@@ -59,3 +59,15 @@ export const AGUA_SPACE_VAR = {
   7: "var(--agua-space-7)",
   8: "var(--agua-space-8)",
 } as const satisfies Record<AguaSpaceStep, string>;
+
+/** Lush multi-stop ambient elevation scale backed by `--agua-shadow-*` CSS variables. */
+export const AGUA_SHADOWS = ["none", "sm", "md", "lg", "xl"] as const;
+export type AguaShadow = (typeof AGUA_SHADOWS)[number];
+
+export const AGUA_SHADOW_VAR = {
+  none: "var(--agua-shadow-none)",
+  sm: "var(--agua-shadow-sm)",
+  md: "var(--agua-shadow-md)",
+  lg: "var(--agua-shadow-lg)",
+  xl: "var(--agua-shadow-xl)",
+} as const satisfies Record<AguaShadow, string>;
