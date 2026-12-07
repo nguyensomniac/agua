@@ -7,6 +7,7 @@ import type {
   ConfirmModalProps,
   ListItemProps,
   ModalProps,
+  PopoverProps,
 } from "./index";
 import { command, createLexicon, label, prose, slot } from "./index";
 
@@ -268,4 +269,108 @@ export const badSyncLexiconLoading: ButtonProps = {
   kind: "label",
   command: copyUrl,
   loading: true,
+};
+
+// ---------------------------------------------------------------------------
+// 9. Popover: no className, no children, no Close / Dismiss footer actions
+// ---------------------------------------------------------------------------
+
+const dummyTrigger = null as unknown as PopoverProps["trigger"];
+const applyPopoverCmd = command("Apply");
+const cancelPopoverCmd = command("Cancel");
+const dismissAllCmd = command("Dismiss all");
+const closePopoverCmd = command("Close");
+const dismissCmd = command("Dismiss");
+const dismissPopoverCmd = command("Dismiss popover");
+
+export const validPopover: PopoverProps<
+  typeof applyPopoverCmd,
+  typeof cancelPopoverCmd
+> = {
+  trigger: dummyTrigger,
+  title: label("Filters"),
+  description: prose("Narrow items by source or status."),
+  footer: {
+    secondary: {
+      command: cancelPopoverCmd,
+      onPress: () => {},
+    },
+    primary: {
+      command: applyPopoverCmd,
+      intent: "accent",
+      onPress: () => {},
+    },
+  },
+};
+
+// Domain action "Dismiss all" is allowed in a notifications popover
+export const validPopoverDismissAll: PopoverProps<typeof dismissAllCmd> = {
+  trigger: dummyTrigger,
+  title: label("Notifications"),
+  footer: {
+    primary: {
+      command: dismissAllCmd,
+      onPress: () => {},
+    },
+  },
+};
+
+export const badCloseInPopover: PopoverProps<typeof closePopoverCmd> = {
+  trigger: dummyTrigger,
+  title: label("Details"),
+  footer: {
+    primary: {
+      // @ts-expect-error Popover buttons cannot say "Close"
+      command: closePopoverCmd,
+      onPress: () => {},
+    },
+  },
+};
+
+export const badDismissInPopover: PopoverProps<typeof dismissCmd> = {
+  trigger: dummyTrigger,
+  title: label("Details"),
+  footer: {
+    primary: {
+      // @ts-expect-error Popover buttons cannot say "Dismiss"
+      command: dismissCmd,
+      onPress: () => {},
+    },
+  },
+};
+
+export const badDismissPopoverAction: PopoverProps<typeof dismissPopoverCmd> = {
+  trigger: dummyTrigger,
+  title: label("Details"),
+  footer: {
+    primary: {
+      // @ts-expect-error Popover buttons cannot say "Dismiss popover"
+      command: dismissPopoverCmd,
+      onPress: () => {},
+    },
+  },
+};
+
+export const badCloseLexiconPopover: PopoverProps<typeof closeIncident> = {
+  trigger: dummyTrigger,
+  title: label("Incident"),
+  footer: {
+    primary: {
+      // @ts-expect-error lexicon "close" verb is caught by NonPopoverCloseCommand
+      command: closeIncident,
+      onPress: () => {},
+    },
+  },
+};
+
+export const badClassNameOnPopover: PopoverProps = {
+  trigger: dummyTrigger,
+  // @ts-expect-error className is intentionally omitted from Popover
+  className: "p-4",
+};
+
+export const badRawStringTitleInPopover: PopoverProps = {
+  trigger: dummyTrigger,
+  // @ts-expect-error raw string is not a Label
+  title: "Filters",
 };

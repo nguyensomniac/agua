@@ -79,11 +79,11 @@ export function AboutPage() {
 />`}</code>
         </pre>
         <p className="about-p">
-          <code>Modal</code> owns its header with no close-button slot—making an{" "}
-          <code>×</code> button structurally impossible—rejects <code>command(&quot;Close&quot;)</code>{" "}
-          at compile time, and caps footers at one primary and one secondary action.{" "}
-          <code>ListItem</code> discriminates cleanly between <code>action</code>,{" "}
-          <code>link</code>, and <code>static</code> rows.
+          <code>Modal</code> and <code>Popover</code> own their headers with no close-button
+          slot—making an <code>×</code> button structurally impossible—reject{" "}
+          <code>command(&quot;Close&quot;)</code> at compile time, and cap footers at one primary
+          and one secondary action. <code>ListItem</code> discriminates cleanly between{" "}
+          <code>action</code>, <code>link</code>, and <code>static</code> rows.
         </p>
       </section>
 
@@ -152,7 +152,7 @@ export function AboutPage() {
           <ListItem
             kind="static"
             leading={{ kind: "monogram", text: "UI" }}
-            title={label("Button · ListItem · Modal · ConfirmModal · TextField")}
+            title={label("Button · ListItem · Modal · Popover · TextField")}
             subtitle={label("Base UI primitives wrapped in sum types with zero className escape hatches")}
             trailing={{ kind: "badge", label: label("Strict"), intent: "neutral" }}
           />

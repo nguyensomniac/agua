@@ -114,7 +114,27 @@ export function Button(props: ButtonProps) {
     fullWidth = false,
     type = "button",
     onPress,
+    ...rest
   } = props;
+
+  // Forward runtime trigger props injected by Base UI triggers (e.g. Popover.Trigger render={<Button />})
+  // without exposing DOM/className escape hatches on public ButtonProps.
+  const {
+    variant: _variant,
+    command: _command,
+    loading: _loading,
+    leadingIcon: _leadingIcon,
+    trailing: _trailing,
+    icon: _icon,
+    label: _label,
+    selected: _selected,
+    children: _children,
+    className: _ignoredClassName,
+    onClick: triggerOnClick,
+    ...triggerProps
+  } = rest as Record<string, unknown> & {
+    onClick?: MouseEventHandler<HTMLButtonElement>;
+  };
 
   const isIconOnly = kind === "icon";
   const asyncCommand =
@@ -239,6 +259,7 @@ export function Button(props: ButtonProps) {
 
   const buttonNode = (
     <BaseButton
+      {...triggerProps}
       type={type}
       className="agua-button"
       disabled={disabled || isLoading}
@@ -252,7 +273,10 @@ export function Button(props: ButtonProps) {
       data-icon-only={isIconOnly ? "true" : "false"}
       data-full-width={fullWidth ? "true" : "false"}
       data-loading={isLoading ? "true" : "false"}
-      onClick={onPress}
+      onClick={(event) => {
+        triggerOnClick?.(event);
+        onPress?.(event);
+      }}
     >
       {content}
     </BaseButton>

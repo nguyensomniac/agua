@@ -24,6 +24,18 @@ export type AguaButtonIntent = (typeof AGUA_BUTTON_INTENTS)[number];
 export const AGUA_MODAL_SIZES = ["sm", "md", "lg"] as const;
 export type AguaModalSize = (typeof AGUA_MODAL_SIZES)[number];
 
+export const AGUA_POPOVER_SIZES = ["sm", "md", "lg"] as const;
+export type AguaPopoverSize = (typeof AGUA_POPOVER_SIZES)[number];
+
+export const AGUA_POPOVER_SIDES = ["top", "bottom", "left", "right"] as const;
+export type AguaPopoverSide = (typeof AGUA_POPOVER_SIDES)[number];
+
+export const AGUA_POPOVER_ALIGNS = ["start", "center", "end"] as const;
+export type AguaPopoverAlign = (typeof AGUA_POPOVER_ALIGNS)[number];
+
+export const AGUA_POPOVER_PADDINGS = ["default", "compact"] as const;
+export type AguaPopoverPadding = (typeof AGUA_POPOVER_PADDINGS)[number];
+
 export const AGUA_LIST_SURFACES = ["glass", "plain"] as const;
 export type AguaListSurface = (typeof AGUA_LIST_SURFACES)[number];
 

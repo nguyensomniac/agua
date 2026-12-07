@@ -45,6 +45,20 @@ export type NonCloseCommand<C extends Command> =
       : C
     : C;
 
+/** Compile-time guard rejecting "Close" / "Close …" and popover "Dismiss" commands on popover buttons. */
+export type NonPopoverCloseCommand<C extends Command> =
+  C extends Command<infer Text>
+    ? Lowercase<Text> extends
+        | "close"
+        | `close ${string}`
+        | "dismiss"
+        | `dismiss ${"popover" | "popup" | "panel" | "menu" | "overlay" | "card" | "dialog" | "sheet" | "tooltip" | "this"}`
+      ? {
+          readonly __aguaError: "Popover buttons cannot say 'Close' or 'Dismiss' — popovers dismiss via click-outside or Esc";
+        }
+      : C
+    : C;
+
 const isDev = Boolean(
   (typeof import.meta !== "undefined" &&
     (import.meta as { env?: { DEV?: boolean } }).env?.DEV) ||

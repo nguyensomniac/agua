@@ -30,6 +30,13 @@ export type {
   ModalSecondaryAction,
 } from "./components/Modal";
 
+export { Popover } from "./components/Popover";
+export type {
+  PopoverFooterAction,
+  PopoverProps,
+  PopoverSecondaryAction,
+} from "./components/Popover";
+
 export { TextField } from "./components/TextField";
 export type { TextFieldProps } from "./components/TextField";
 
@@ -68,6 +75,7 @@ export type {
   Data,
   Label,
   NonCloseCommand,
+  NonPopoverCloseCommand,
   Prose,
   SyncCommand,
 } from "./copy/types";
@@ -79,6 +87,10 @@ export {
   AGUA_INTENTS,
   AGUA_LIST_SURFACES,
   AGUA_MODAL_SIZES,
+  AGUA_POPOVER_ALIGNS,
+  AGUA_POPOVER_PADDINGS,
+  AGUA_POPOVER_SIDES,
+  AGUA_POPOVER_SIZES,
   AGUA_SHADOW_VAR,
   AGUA_SHADOWS,
   AGUA_SPACE_PX,
@@ -93,6 +105,10 @@ export type {
   AguaIntent,
   AguaListSurface,
   AguaModalSize,
+  AguaPopoverAlign,
+  AguaPopoverPadding,
+  AguaPopoverSide,
+  AguaPopoverSize,
   AguaShadow,
   AguaSpace,
   AguaSpacePx,

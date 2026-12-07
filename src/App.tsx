@@ -12,6 +12,7 @@ import {
   List,
   ListItem,
   Modal,
+  Popover,
   prose,
   Select,
   showToast,
@@ -113,6 +114,10 @@ export function App() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const [onlySynced, setOnlySynced] = useState(true);
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const [popoverSort, setPopoverSort] = useState<"recent" | "name" | "status">("recent");
   const [confirmPending, setConfirmPending] = useState(false);
   const [sampleName, setSampleName] = useState("Sigil Workspace");
   const [sampleNotes, setSampleNotes] = useState("");
@@ -407,6 +412,111 @@ export function App() {
                       description: label("Ready to paste anywhere"),
                     })
                   }
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="showcase-section">
+            <div className="showcase-section-head">
+              <h2 className="showcase-section-title">Popovers</h2>
+              <span className="showcase-section-meta">20px radius · Base UI Popover · no × · click outside or Esc</span>
+            </div>
+
+            <div className="showcase-panel">
+              <div className="showcase-row">
+                <Popover
+                  open={filterPopoverOpen}
+                  onOpenChange={setFilterPopoverOpen}
+                  align="start"
+                  trigger={
+                    <Button
+                      kind="label"
+                      variant="glass"
+                      leadingIcon={<LayersIcon />}
+                      command={command("Filter view")}
+                    />
+                  }
+                  title={label("View filters")}
+                  description={prose("Adjust which workspace sources appear in the active list.")}
+                  body={
+                    <>
+                      <Switch
+                        label={label("Synced sources only")}
+                        checked={onlySynced}
+                        onChange={setOnlySynced}
+                      />
+                      <Switch
+                        label={label("Include archived docs")}
+                        checked={includeArchived}
+                        onChange={setIncludeArchived}
+                      />
+                    </>
+                  }
+                  footer={{
+                    secondary: {
+                      command: command("Reset"),
+                      onPress: () => {
+                        setOnlySynced(true);
+                        setIncludeArchived(false);
+                      },
+                    },
+                    primary: {
+                      command: command("Apply"),
+                      intent: "accent",
+                      onPress: () => setFilterPopoverOpen(false),
+                    },
+                  }}
+                />
+
+                <Popover
+                  size="sm"
+                  align="start"
+                  padding="compact"
+                  trigger={
+                    <Button
+                      kind="label"
+                      variant="glass"
+                      command={command("Sort order")}
+                    />
+                  }
+                  body={
+                    <List surface="plain" aria-label={label("Sort order")}>
+                      {(
+                        [
+                          { id: "recent", title: "Last updated" },
+                          { id: "name", title: "Name" },
+                          { id: "status", title: "Sync status" },
+                        ] as const
+                      ).map((opt) => (
+                        <ListItem
+                          key={opt.id}
+                          kind="action"
+                          selected={popoverSort === opt.id}
+                          title={label(opt.title)}
+                          trailing={{ kind: "check", intent: "accent" }}
+                          onPress={() => setPopoverSort(opt.id)}
+                        />
+                      ))}
+                    </List>
+                  }
+                />
+
+                <Popover
+                  size="sm"
+                  align="start"
+                  trigger={
+                    <Button
+                      kind="icon"
+                      variant="glass"
+                      command={command("Inspect popover rules")}
+                      icon={<SparkIcon />}
+                    />
+                  }
+                  title={label("No close buttons")}
+                  description={prose(
+                    "Popovers omit close buttons by design and dismiss cleanly when you click outside or press Esc.",
+                  )}
                 />
               </div>
             </div>

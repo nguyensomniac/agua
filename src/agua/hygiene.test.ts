@@ -465,8 +465,651 @@ export function findMonospaceViolations(relPath: string, content: string): strin
   return violations;
 }
 
+function isContractionApostrophe(content: string, index: number): boolean {
+  return (
+    content[index] === "'" &&
+    index > 0 &&
+    index + 1 < content.length &&
+    /[A-Za-z]/.test(content[index - 1]!) &&
+    /[A-Za-z]/.test(content[index + 1]!)
+  );
+}
+
+function stripTsComments(content: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+
+  while (i < content.length) {
+    const ch = content[i]!;
+    const next = content[i + 1];
+
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < content.length) {
+        out += content[++i];
+      } else if (ch === quote || (quote !== "`" && ch === "\n")) {
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+
+    if (ch === "/" && next === "/" && !(i > 0 && content[i - 1] === ":")) {
+      out += " ";
+      i += 2;
+      while (i < content.length && content[i] !== "\n") i++;
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      out += " ";
+      i += 2;
+      while (i < content.length && !(content[i] === "*" && content[i + 1] === "/")) i++;
+      i += 2;
+      continue;
+    }
+
+    if ((ch === "'" && !isContractionApostrophe(content, i)) || ch === '"' || ch === "`") {
+      quote = ch;
+    }
+
+    out += ch;
+    i++;
+  }
+
+  return out;
+}
+
+const CSS_POPOVER_CLOSE_COMBINED_REGEX =
+  /[.#][a-z0-9_-]*popover[a-z0-9_-]*(?:close|dismiss)(?:[-_]*(?:btn|button|icon|trigger))?(?=$|[\s>+~.:,\[])|[.#][a-z0-9_-]*(?:close|dismiss)[-_]+popover[a-z0-9_-]*(?=$|[\s>+~.:,\[])|\[(?:data-slot\s*=\s*["']?popover[-_](?:close|dismiss)["']?|data-popover[-_](?:close|dismiss)\b|popovertargetaction\s*=\s*["']?hide["']?)/i;
+
+const CSS_POPOVER_CONTEXT_REGEX =
+  /(?:^|[\s>+~])(?:\.[a-z0-9_-]*popover[a-z0-9_-]*|#[a-z0-9_-]*popover[a-z0-9_-]*|\[(?:popover\b|data-popover\b|data-slot\s*=\s*["']?popover))/i;
+
+const CSS_CLOSE_TARGET_REGEX =
+  /(?:^|[\s>+~])(?:[a-z0-9_-]*\.(?:[a-z0-9_-]*[-_])?(?:close|dismiss)(?:[-_](?:btn|button|icon|trigger))?(?=$|[\s>+~.:,\[])|\[aria-label[^\]=]*=\s*["'][^"']*(?:close|dismiss)[^"']*["']\])/i;
+
+function isPopoverCloseCssSelector(selector: string): boolean {
+  const trimmed = selector.trim();
+  if (!trimmed) return false;
+  if (CSS_POPOVER_CLOSE_COMBINED_REGEX.test(trimmed)) return true;
+  return CSS_POPOVER_CONTEXT_REGEX.test(trimmed) && CSS_CLOSE_TARGET_REGEX.test(trimmed);
+}
+
+interface JsxTagToken {
+  kind: "open" | "self-closing" | "close";
+  tagName: string;
+  attrs: string;
+  start: number;
+  end: number;
+}
+
+function scanJsxTags(code: string, offset = 0): JsxTagToken[] {
+  const tokens: JsxTagToken[] = [];
+  let i = 0;
+
+  while (i < code.length) {
+    if (code[i] !== "<") {
+      i++;
+      continue;
+    }
+
+    // Closing tag: </TagName>
+    if (code[i + 1] === "/") {
+      const closeMatch = /^<\/([A-Za-z][A-Za-z0-9_$-]*(?:\.[A-Za-z][A-Za-z0-9_$-]*)*)\s*>/.exec(
+        code.slice(i),
+      );
+      if (closeMatch) {
+        const len = closeMatch[0].length;
+        tokens.push({
+          kind: "close",
+          tagName: closeMatch[1]!,
+          attrs: "",
+          start: offset + i,
+          end: offset + i + len,
+        });
+        i += len;
+        continue;
+      }
+      i++;
+      continue;
+    }
+
+    // Skip TS generics / comparisons immediately preceded by an identifier or closing bracket
+    if (i > 0 && /[A-Za-z0-9_$)\]]/.test(code[i - 1]!)) {
+      i++;
+      continue;
+    }
+
+    const openMatch = /^<([A-Za-z][A-Za-z0-9_$-]*(?:\.[A-Za-z][A-Za-z0-9_$-]*)*)(?=[\s/>])/.exec(
+      code.slice(i),
+    );
+    if (!openMatch) {
+      i++;
+      continue;
+    }
+
+    const tagName = openMatch[1]!;
+    let j = i + openMatch[0].length;
+    let braceDepth = 0;
+    let quote: string | null = null;
+    let valid = true;
+    let selfClosing = false;
+
+    while (j < code.length) {
+      const ch = code[j]!;
+      if (quote) {
+        if (ch === "\\" && j + 1 < code.length) {
+          j += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        j++;
+        continue;
+      }
+
+      if (ch === "'" || ch === '"' || ch === "`") {
+        quote = ch;
+        j++;
+        continue;
+      }
+
+      if (ch === "{") {
+        braceDepth++;
+        j++;
+        continue;
+      }
+
+      if (ch === "}") {
+        if (braceDepth === 0) {
+          valid = false;
+          break;
+        }
+        braceDepth--;
+        j++;
+        continue;
+      }
+
+      if (braceDepth === 0) {
+        if (ch === ";" || ch === "<") {
+          valid = false;
+          break;
+        }
+        if (ch === "/" && code[j + 1] === ">") {
+          selfClosing = true;
+          j += 2;
+          break;
+        }
+        if (ch === ">") {
+          j += 1;
+          break;
+        }
+      }
+
+      j++;
+    }
+
+    if (!valid || j > code.length || (braceDepth !== 0 || quote !== null)) {
+      i++;
+      continue;
+    }
+
+    const attrsEnd = selfClosing ? j - 2 : j - 1;
+    const attrs = code.slice(i + openMatch[0].length, attrsEnd);
+    tokens.push({
+      kind: selfClosing ? "self-closing" : "open",
+      tagName,
+      attrs,
+      start: offset + i,
+      end: offset + j,
+    });
+    i = j;
+  }
+
+  return tokens;
+}
+
+const POPOVER_CLOSE_PRIMITIVE_TAG_REGEX =
+  /^[A-Za-z0-9_$]*Popover(?:\.Close(?:Button)?|Close(?:Button)?)$/;
+
+const POPOVER_TRIGGER_TAG_REGEX =
+  /^[A-Za-z0-9_$]*Popover(?:\.Trigger|Trigger)$/;
+
+const POPOVER_EXPLICIT_SURFACE_TAG_REGEX =
+  /^[A-Za-z0-9_$]*Popover(?:\.(?:Popup|Content|Panel|Viewport|Positioner|Portal|Root)|Popup|Content|Panel|Viewport|Positioner|Portal)?$/;
+
+function extractStringLiterals(input: string): string[] {
+  const results: string[] = [];
+  const regex = /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|`([^`\\]*(?:\\.[^`\\]*)*)`/g;
+  for (const m of input.matchAll(regex)) {
+    const val = m[1] ?? m[2] ?? m[3];
+    if (val !== undefined) results.push(val);
+  }
+  return results;
+}
+
+function hasPopoverSurfaceClass(attrs: string): boolean {
+  const classAttrRegex = /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([\s\S]*?)\})/g;
+  for (const m of attrs.matchAll(classAttrRegex)) {
+    const rawValues =
+      m[1] !== undefined
+        ? [m[1]]
+        : m[2] !== undefined
+          ? [m[2]]
+          : extractStringLiterals(m[3] ?? "");
+    for (const raw of rawValues) {
+      for (const token of raw.split(/\s+/).filter(Boolean)) {
+        if (
+          /^[a-z0-9_-]*popover[a-z0-9_-]*$/i.test(token) &&
+          !/(?:^|[-_])(?:trigger|anchor)$/i.test(token)
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isPopoverSurfaceOpenTag(tagName: string, attrs: string): boolean {
+  if (POPOVER_TRIGGER_TAG_REGEX.test(tagName) || POPOVER_CLOSE_PRIMITIVE_TAG_REGEX.test(tagName)) {
+    return false;
+  }
+  if (POPOVER_EXPLICIT_SURFACE_TAG_REGEX.test(tagName)) {
+    return true;
+  }
+  if (/(?:^|\s)popover(?=\s|$|=)/.test(attrs)) {
+    return true;
+  }
+  if (/(?:^|\s)data-popover(?=\s|$|=)/i.test(attrs)) {
+    return true;
+  }
+  if (/\bdata-slot\s*=\s*(?:["'`]|\{\s*["'`])popover(?![-_]*(?:trigger|anchor)\b)[^"'`]*["'`]/i.test(attrs)) {
+    return true;
+  }
+  return hasPopoverSurfaceClass(attrs);
+}
+
+function isInteractiveButtonTag(tagName: string, attrs: string): boolean {
+  if (POPOVER_CLOSE_PRIMITIVE_TAG_REGEX.test(tagName)) return false;
+  if (tagName === "Button" || tagName === "Pressable" || tagName === "button") return true;
+  if (/(?:Button|Btn)$/.test(tagName)) return true;
+  if (/\brole\s*=\s*(?:["'`]button["'`]|\{\s*["'`]button["'`]\s*\})/.test(attrs)) return true;
+  return false;
+}
+
+const CLOSE_BUTTON_TAG_REGEX =
+  /^(?:[A-Za-z0-9_$]*\.)?(?:[A-Za-z0-9_$]*?(?:^|[a-z_.]))?(?:Close|Dismiss)(?:Icon)?(?:Button|Btn)$/;
+
+const CLOSE_BUTTON_CLASS_REGEX =
+  /\b(?:[a-z0-9_-]*[-_])?(?:close|dismiss)(?:[-_](?:btn|button|icon|trigger))?\b|\bbtn[-_](?:close|dismiss)\b/i;
+
+const EXPLICIT_CLOSE_LABEL_REGEX =
+  /^(?:close(?:\s+.*)?|dismiss(?:\s+(?:popover|popup|panel|menu|overlay|card|dialog|sheet|tooltip|this))?|hide\s+(?:popover|popup|panel|menu|overlay|card|sheet))$/i;
+
+const EXPLICIT_NON_CLOSE_ACTION_REGEX =
+  /^(?:clear|remove|delete|reset|deselect|unselect|unlink|unpin|detach|revoke|drop|strip|erase|dismiss\s+(?!popover\b|popup\b|panel\b|menu\b|overlay\b|card\b|dialog\b|sheet\b|tooltip\b|this\b).+)\b/i;
+
+const UNCONDITIONAL_CLOSE_ICON_REGEX = /<(?:CloseIcon|DismissIcon)\b/;
+const GENERIC_X_ICON_REGEX = /<(?:X|XIcon|XMarkIcon|CrossIcon|Cross1Icon|Cross2Icon)\b/;
+const STANDALONE_CLOSE_GLYPH_REGEX =
+  /^(?:×|✕|✖|╳|&times;|&#215;|&#x0*d7;|&#x2715;|&#10005;|\\u00d7|\\u2715)$/i;
+
+function extractButtonLabels(attrs: string, rawChildren: string): {
+  labels: string[];
+  plainText: string;
+} {
+  const labels: string[] = [];
+
+  const attrExtractors = [
+    /\bcommand\s*=\s*\{\s*command\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g,
+    /\b(?:aria-label|title|label)\s*=\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/g,
+    /\b(?:aria-label|title|label)\s*=\s*\{\s*(?:(?:label|data)\(\s*)?(["'`])((?:\\.|(?!\1)[^\\])*)\1/g,
+  ];
+
+  for (const regex of attrExtractors) {
+    for (const m of attrs.matchAll(regex)) {
+      const val = (m[2] ?? "").trim();
+      if (val) labels.push(val);
+    }
+  }
+
+  // Strip JSX tags and unwrap simple JSX string expressions like {"×"}
+  const withoutTags = rawChildren.replace(/<[^>]*>/g, " ");
+  const unwrapped = withoutTags.replace(
+    /\{\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1\s*\}/g,
+    "$2",
+  );
+  const plainText = unwrapped.replace(/\s+/g, " ").trim();
+  if (plainText) labels.push(plainText);
+
+  return { labels, plainText };
+}
+
+function getButtonCloseViolationReason(
+  tagName: string,
+  attrs: string,
+  rawChildren: string,
+): string | null {
+  if (CLOSE_BUTTON_TAG_REGEX.test(tagName)) {
+    return `close button component <${tagName}> inside popover`;
+  }
+
+  const classOrTestIdRegex =
+    /\b(?:className|data-slot|data-testid)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([\s\S]*?)\})/g;
+  for (const m of attrs.matchAll(classOrTestIdRegex)) {
+    const rawValues =
+      m[1] !== undefined
+        ? [m[1]]
+        : m[2] !== undefined
+          ? [m[2]]
+          : extractStringLiterals(m[3] ?? "");
+    for (const raw of rawValues) {
+      if (CLOSE_BUTTON_CLASS_REGEX.test(raw)) {
+        return `close button (${raw.trim()}) inside popover`;
+      }
+    }
+  }
+
+  const { labels, plainText } = extractButtonLabels(attrs, rawChildren);
+
+  for (const text of labels) {
+    if (EXPLICIT_CLOSE_LABEL_REGEX.test(text)) {
+      return `close/dismiss button ("${text}") inside popover`;
+    }
+  }
+
+  const combinedMarkup = `${attrs}\n${rawChildren}`;
+  if (UNCONDITIONAL_CLOSE_ICON_REGEX.test(combinedMarkup)) {
+    return `close icon button inside popover`;
+  }
+
+  const hasExplicitNonCloseAction = labels.some((text) =>
+    EXPLICIT_NON_CLOSE_ACTION_REGEX.test(text),
+  );
+
+  if (!hasExplicitNonCloseAction) {
+    if (GENERIC_X_ICON_REGEX.test(combinedMarkup)) {
+      return `× close icon button inside popover`;
+    }
+    if (STANDALONE_CLOSE_GLYPH_REGEX.test(plainText)) {
+      return `× close button inside popover`;
+    }
+  }
+
+  return null;
+}
+
+function extractBalancedBlock(code: string, openIndex: number): number {
+  const openCh = code[openIndex];
+  const closeCh = openCh === "{" ? "}" : openCh === "(" ? ")" : "";
+  if (!closeCh) return openIndex;
+
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < code.length; i++) {
+    const ch = code[i]!;
+    if (quote) {
+      if (ch === "\\" && i + 1 < code.length) {
+        i++;
+        continue;
+      }
+      if (ch === quote || (quote !== "`" && ch === "\n")) quote = null;
+      continue;
+    }
+    if ((ch === "'" && !isContractionApostrophe(code, i)) || ch === '"' || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === openCh) depth++;
+    else if (ch === closeCh) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return code.length;
+}
+
+function findCustomPopoverComponentSpans(code: string): Array<{ start: number; end: number }> {
+  const spans: Array<{ start: number; end: number }> = [];
+  const fnRegex =
+    /(?:export\s+(?:default\s+)?)?function\s+[A-Z][A-Za-z0-9_]*Popover[A-Za-z0-9_]*\s*(?:<[^>]*>)?\s*\(/g;
+  const constRegex =
+    /(?:export\s+)?const\s+[A-Z][A-Za-z0-9_]*Popover[A-Za-z0-9_]*\s*(?::[^=]+)?=\s*(?:(?:React\.)?(?:memo|forwardRef)\s*(?:<[^>]*>)?\s*\(\s*)?(?:function\b|\(|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)/g;
+
+  const findBodyFrom = (searchStart: number) => {
+    // Advance past parameter list if starting at "("
+    let idx = searchStart;
+    if (code[idx] === "(") {
+      idx = extractBalancedBlock(code, idx);
+    }
+    // Look for "{" or "=> (" / "=> {"
+    while (idx < code.length) {
+      const ch = code[idx]!;
+      if (ch === "{") {
+        const end = extractBalancedBlock(code, idx);
+        spans.push({ start: idx, end });
+        return;
+      }
+      if (ch === "=" && code[idx + 1] === ">") {
+        idx += 2;
+        while (idx < code.length && /\s/.test(code[idx]!)) idx++;
+        if (code[idx] === "{" || code[idx] === "(") {
+          const end = extractBalancedBlock(code, idx);
+          spans.push({ start: idx, end });
+        }
+        return;
+      }
+      if (ch === ";") return;
+      idx++;
+    }
+  };
+
+  for (const m of code.matchAll(fnRegex)) {
+    const parenIdx = (m.index ?? 0) + m[0].length - 1;
+    findBodyFrom(parenIdx);
+  }
+  for (const m of code.matchAll(constRegex)) {
+    const endOfMatch = (m.index ?? 0) + m[0].length;
+    const lastCh = m[0][m[0].length - 1];
+    if (lastCh === "(") {
+      findBodyFrom(endOfMatch - 1);
+    } else if (m[0].endsWith("=>")) {
+      findBodyFrom(endOfMatch - 2);
+    } else {
+      // `function` keyword
+      const parenIdx = code.indexOf("(", endOfMatch);
+      if (parenIdx !== -1) findBodyFrom(parenIdx);
+    }
+  }
+
+  return spans;
+}
+
+function stripTriggerPropAttr(attrs: string): string {
+  const triggerRegex = /\btrigger\s*=\s*\{/g;
+  let result = "";
+  let lastIndex = 0;
+
+  for (const m of attrs.matchAll(triggerRegex)) {
+    const start = m.index ?? 0;
+    const braceStart = start + m[0].length - 1;
+    const braceEnd = extractBalancedBlock(attrs, braceStart);
+    result += attrs.slice(lastIndex, start) + " ";
+    lastIndex = braceEnd;
+  }
+
+  return result + attrs.slice(lastIndex);
+}
+
+function scanPopoverFragment(
+  relPath: string,
+  code: string,
+  inPopoverInitially: boolean,
+  violations: string[],
+): void {
+  const tokens = scanJsxTags(code);
+  const stack: Array<{
+    tagName: string;
+    isPopoverSurface: boolean;
+    isTrigger: boolean;
+  }> = [];
+
+  let popoverDepth = inPopoverInitially ? 1 : 0;
+  let triggerDepth = 0;
+
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const tok = tokens[idx]!;
+
+    if (tok.kind === "close") {
+      // Pop matching tag from stack
+      for (let s = stack.length - 1; s >= 0; s--) {
+        const entry = stack[s]!;
+        if (entry.tagName === tok.tagName) {
+          for (let k = stack.length - 1; k >= s; k--) {
+            const popped = stack.pop()!;
+            if (popped.isPopoverSurface) popoverDepth--;
+            if (popped.isTrigger) triggerDepth--;
+          }
+          break;
+        }
+      }
+      continue;
+    }
+
+    const isTrigger = POPOVER_TRIGGER_TAG_REGEX.test(tok.tagName);
+    const isSurface = isPopoverSurfaceOpenTag(tok.tagName, tok.attrs);
+
+    // Check buttons inside a popover surface (and outside triggers)
+    if (popoverDepth > 0 && triggerDepth === 0 && isInteractiveButtonTag(tok.tagName, tok.attrs)) {
+      let rawChildren = "";
+      if (tok.kind === "open") {
+        // Find matching closing tag for this button to inspect its children
+        let nested = 1;
+        let closeTok: JsxTagToken | null = null;
+        for (let k = idx + 1; k < tokens.length; k++) {
+          const candidate = tokens[k]!;
+          if (candidate.tagName === tok.tagName) {
+            if (candidate.kind === "open") nested++;
+            else if (candidate.kind === "close") {
+              nested--;
+              if (nested === 0) {
+                closeTok = candidate;
+                break;
+              }
+            }
+          }
+        }
+        if (closeTok) {
+          rawChildren = code.slice(tok.end, closeTok.start);
+        }
+      }
+
+      const reason = getButtonCloseViolationReason(tok.tagName, tok.attrs, rawChildren);
+      if (reason) {
+        violations.push(
+          `${relPath}: ${reason} — popovers must dismiss via click-outside or Esc`,
+        );
+      }
+    } else if (!isTrigger && tok.attrs.includes("<")) {
+      // Recurse into JSX expressions inside non-trigger, non-button attributes (e.g. body={...}),
+      // stripping `trigger={...}` on Popover so toggle triggers aren't scanned as popover body.
+      const nextInPopover = (popoverDepth > 0 || isSurface) && triggerDepth === 0;
+      const attrsToScan = isSurface ? stripTriggerPropAttr(tok.attrs) : tok.attrs;
+      if (attrsToScan.includes("<")) {
+        scanPopoverFragment(relPath, attrsToScan, nextInPopover, violations);
+      }
+    }
+
+    if (tok.kind === "open") {
+      if (isSurface) popoverDepth++;
+      if (isTrigger) triggerDepth++;
+      stack.push({
+        tagName: tok.tagName,
+        isPopoverSurface: isSurface,
+        isTrigger,
+      });
+    }
+  }
+}
+
+export function findPopoverCloseButtonViolations(relPath: string, content: string): string[] {
+  const violations: string[] = [];
+
+  if (relPath.endsWith(".css")) {
+    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const match of stripped.matchAll(CSS_RULE_REGEX)) {
+      const selectorList = (match[1] ?? "").trim();
+      const selectors = selectorList.split(",").map((s) => s.trim()).filter(Boolean);
+      const badSelectors = selectors.filter((s) => isPopoverCloseCssSelector(s));
+      if (badSelectors.length > 0) {
+        violations.push(
+          `${relPath}: popover close button selector (${badSelectors.join(", ")}) — popovers must dismiss via click-outside or Esc`,
+        );
+      }
+    }
+    return violations;
+  }
+
+  const code = stripTsComments(content);
+
+  // 1. Explicit Popover.Close / PopoverClose JSX primitives anywhere in file
+  const closePrimitiveTagRegex =
+    /<([A-Za-z0-9_$]*Popover(?:\.Close(?:Button)?|Close(?:Button)?))(?=\s|\/|>)/g;
+  let sawPopoverCloseTag = false;
+  for (const match of code.matchAll(closePrimitiveTagRegex)) {
+    sawPopoverCloseTag = true;
+    violations.push(
+      `${relPath}: <${match[1]}> is forbidden — popovers must dismiss via click-outside or Esc`,
+    );
+  }
+
+  // Catch aliased PopoverClose imports or direct popover/close subpath imports
+  if (!sawPopoverCloseTag) {
+    const closeSubpathImportRegex = /from\s+["'][^"']*popover\/close[^"']*["']/g;
+    for (const _ of code.matchAll(closeSubpathImportRegex)) {
+      violations.push(
+        `${relPath}: importing popover/close is forbidden — popovers must dismiss via click-outside or Esc`,
+      );
+    }
+    const namedPopoverCloseImportRegex = /import\s+\{[^}]*\bPopoverClose\b[^}]*\}/g;
+    for (const _ of code.matchAll(namedPopoverCloseImportRegex)) {
+      violations.push(
+        `${relPath}: importing PopoverClose is forbidden — popovers must dismiss via click-outside or Esc`,
+      );
+    }
+  }
+
+  // 2. Native HTML Popover API close action: popoverTargetAction="hide"
+  const popoverHideActionRegex =
+    /\bpopoverTargetAction\s*=\s*(?:["'`]hide["'`]|\{\s*["'`]hide["'`]\s*\})/gi;
+  for (const _ of code.matchAll(popoverHideActionRegex)) {
+    violations.push(
+      `${relPath}: popoverTargetAction="hide" close button is forbidden — popovers must dismiss via click-outside or Esc`,
+    );
+  }
+
+  // 3. Scan explicit popover JSX containers (Popover.Popup, PopoverContent, popover attr, popover classes, etc.)
+  scanPopoverFragment(relPath, code, false, violations);
+
+  // 4. Scan custom *Popover components that don't use explicit popover container tags/classes
+  for (const span of findCustomPopoverComponentSpans(code)) {
+    const body = code.slice(span.start, span.end);
+    const bodyTokens = scanJsxTags(body);
+    const hasExplicitSurface = bodyTokens.some(
+      (t) => t.kind !== "close" && isPopoverSurfaceOpenTag(t.tagName, t.attrs),
+    );
+    if (!hasExplicitSurface) {
+      scanPopoverFragment(relPath, body, true, violations);
+    }
+  }
+
+  return violations;
+}
+
 describe("agua repo-wide hygiene ratchet", () => {
-  test("product code outside src/agua/ has no cursor-pointer, raw form/button elements, non-code monospace, or rounded left-only borders", async () => {
+  test("product code outside src/agua/ has no cursor-pointer, raw form/button elements, non-code monospace, rounded left-only borders, or popover close buttons", async () => {
     const violations: string[] = [];
     const glob = new Bun.Glob("**/*.{ts,tsx,css}");
     const sourceRoot = `${import.meta.dir}/..`;
@@ -484,6 +1127,7 @@ describe("agua repo-wide hygiene ratchet", () => {
 
       violations.push(...findMonospaceViolations(relPath, content));
       violations.push(...findRoundedLeftBorderViolations(relPath, content));
+      violations.push(...findPopoverCloseButtonViolations(relPath, content));
     }
 
     if (violations.length > 0) {
@@ -636,5 +1280,223 @@ describe("agua repo-wide hygiene ratchet", () => {
     expect(`command('close panel')`.match(closeRule!.regex)).toHaveLength(1);
     expect(`command("Done")`.match(closeRule!.regex)).toBeNull();
     expect(`command("Cancel")`.match(closeRule!.regex)).toBeNull();
+  });
+
+  test("popover close-button rule rejects close/dismiss buttons in popovers while allowing valid popover actions", () => {
+    // Disallowed: Base UI / Radix popover close primitives
+    expect(
+      findPopoverCloseButtonViolations(
+        "FilterPopover.tsx",
+        `<Popover.Root><Popover.Popup><Popover.Close>Done</Popover.Close></Popover.Popup></Popover.Root>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "FilterPopover.tsx",
+        `<PopoverContent><PopoverClose aria-label="Close" /></PopoverContent>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "FilterPopover.tsx",
+        `import { PopoverClose as DismissBtn } from "@radix-ui/react-popover";\nexport const x = <DismissBtn />;`,
+      ),
+    ).toHaveLength(1);
+    // Disallowed: native HTML Popover API hide target action
+    expect(
+      findPopoverCloseButtonViolations(
+        "Menu.tsx",
+        `<div popover="auto" id="m"><Button popoverTarget="m" popoverTargetAction="hide" /></div>`,
+      ),
+    ).toHaveLength(1);
+    // Disallowed: Dismiss / Close / × icon buttons inside Base UI, native, class-based, or custom *Popover components
+    expect(
+      findPopoverCloseButtonViolations(
+        "Toolbar.tsx",
+        `<Popover.Popup>
+          <div className="header">
+            <h3>Filters</h3>
+            <Button kind="icon" command={command("Dismiss")} icon={<XIcon />} onPress={() => setOpen(false)} />
+          </div>
+        </Popover.Popup>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "Toolbar.tsx",
+        `<Popover.Popup>
+          <Button kind="icon" command={command("Done")} icon={<XIcon />} onPress={() => setOpen(false)} />
+        </Popover.Popup>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "Toolbar.tsx",
+        `<div className="filter-popover">
+          <Pressable aria-label={label("Close filters")} onPress={() => setOpen(false)}>×</Pressable>
+        </div>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "Toolbar.tsx",
+        `<div popover="auto">
+          <Pressable onPress={hide}>×</Pressable>
+        </div>`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "AccountPopover.tsx",
+        `export function AccountPopover({ onClose }: { onClose: () => void }) {
+          return (
+            <div className="panel">
+              <Button kind="icon" command={command("Dismiss popover")} icon={<CloseIcon />} onPress={onClose} />
+            </div>
+          );
+        }`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "Toolbar.tsx",
+        `<Popover.Popup>
+          <p>Don't forget to save</p>
+          <Pressable className="popover-close-btn" onPress={() => setOpen(false)}><svg /></Pressable>
+        </Popover.Popup>`,
+      ),
+    ).toHaveLength(1);
+    // Disallowed: CSS selectors for popover close buttons
+    expect(
+      findPopoverCloseButtonViolations(
+        "styles.css",
+        `.popover-close { position: absolute; top: 8px; right: 8px; }`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "styles.css",
+        `.filter-popover .close-btn { opacity: 0.7; }`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      findPopoverCloseButtonViolations(
+        "styles.css",
+        `[popover] .dismiss-button:hover { opacity: 1; }`,
+      ),
+    ).toHaveLength(1);
+
+    // Allowed: Popover without close buttons (dismiss via click-outside / Esc)
+    expect(
+      findPopoverCloseButtonViolations(
+        "FilterPopover.tsx",
+        `export function FilterPopover() {
+          return (
+            <Popover.Root>
+              <Popover.Trigger render={<Button kind="icon" command={command("Filters")} icon={open ? <XIcon /> : <FilterIcon />} />} />
+              <Popover.Portal>
+                <Popover.Positioner>
+                  <Popover.Popup className="filter-popover">
+                    <Popover.Title>Filters</Popover.Title>
+                    <Button kind="label" command={command("Cancel")} onPress={() => setOpen(false)} />
+                    <Button kind="label" variant="solid" command={command("Apply filters")} onPress={apply} />
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+          );
+        }`,
+      ),
+    ).toEqual([]);
+    // Allowed: clear/remove field or item buttons using X icon inside a popover
+    expect(
+      findPopoverCloseButtonViolations(
+        "SearchPopover.tsx",
+        `<Popover.Popup>
+          <Button kind="icon" command={command("Clear search")} icon={<XIcon />} onPress={() => setQuery("")} />
+          <Button kind="icon" command={command("Remove filter")} icon={<X />} onPress={() => removeFilter(id)} />
+          <Button kind="label" command={command("Dismiss all")} onPress={dismissAllNotifications} />
+          <Button kind="option" label={data("2×")} onPress={() => setSpeed(2)} />
+        </Popover.Popup>`,
+      ),
+    ).toEqual([]);
+    // Allowed: comments mentioning Popover.Close (even after contractions in JSX text)
+    expect(
+      findPopoverCloseButtonViolations(
+        "Notes.tsx",
+        `export function NotesPopover() {
+          return (
+            <Popover.Popup>
+              <p>Don't forget to visit https://example.com</p>
+            </Popover.Popup>
+          );
+        }
+        // Never render <Popover.Close> inside a popover`,
+      ),
+    ).toEqual([]);
+    // Allowed: Popover.Trigger wrapping a toggle button with children
+    expect(
+      findPopoverCloseButtonViolations(
+        "TogglePopover.tsx",
+        `<Popover.Root>
+          <Popover.Trigger>
+            <Button kind="icon" command={command("Toggle menu")} icon={open ? <XIcon /> : <MenuIcon />} />
+          </Popover.Trigger>
+          <Popover.Popup>
+            <p>Options</p>
+          </Popover.Popup>
+        </Popover.Root>`,
+      ),
+    ).toEqual([]);
+    // Disallowed: popover nested inside a JSX prop (e.g. Modal body)
+    expect(
+      findPopoverCloseButtonViolations(
+        "Nested.tsx",
+        `<Modal body={<Popover.Popup><Button kind="icon" command={command("Dismiss")} icon={<XIcon />} /></Popover.Popup>} />`,
+      ),
+    ).toHaveLength(1);
+    // Disallowed: contraction inside a custom *Popover component does not break block scanning
+    expect(
+      findPopoverCloseButtonViolations(
+        "CustomPopover.tsx",
+        `export function HelpPopover({ onClose }: { onClose: () => void }) {
+          return (
+            <div className="panel">
+              <p>Don't miss this tip</p>
+              <Pressable onPress={onClose}>×</Pressable>
+            </div>
+          );
+        }`,
+      ),
+    ).toHaveLength(1);
+    // Allowed: Agua Popover with toggle icon trigger and clean body
+    expect(
+      findPopoverCloseButtonViolations(
+        "AguaPopoverUsage.tsx",
+        `<Popover
+          trigger={<Button kind="icon" command={command("Filters")} icon={open ? <XIcon /> : <FilterIcon />} />}
+          title={label("Filters")}
+          body={<Button kind="label" command={command("Reset filters")} onPress={reset} />}
+        />`,
+      ),
+    ).toEqual([]);
+    // Disallowed: close button smuggled inside Agua Popover body prop
+    expect(
+      findPopoverCloseButtonViolations(
+        "AguaPopoverBadBody.tsx",
+        `<Popover
+          trigger={<Button kind="label" command={command("Filters")} />}
+          title={label("Filters")}
+          body={<Button kind="icon" command={command("Dismiss")} icon={<XIcon />} onPress={() => setOpen(false)} />}
+        />`,
+      ),
+    ).toHaveLength(1);
+    // Allowed: CSS state selectors for closed/closing popovers (not close buttons)
+    expect(
+      findPopoverCloseButtonViolations(
+        "styles.css",
+        `.filter-popover[data-closed], .filter-popover[data-state="closed"], .filter-popover.is-closing { opacity: 0; }`,
+      ),
+    ).toEqual([]);
   });
 });
