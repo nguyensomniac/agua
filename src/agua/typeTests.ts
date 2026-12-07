@@ -68,6 +68,55 @@ export const badCommandInBadge: ListItemProps = {
   },
 };
 
+// 5b. Check trailing slot supports curated badge/meta detail and rejects Command or arbitrary slots
+export const validCheckListItem: ListItemProps = {
+  kind: "action",
+  title: label("Option A"),
+  titleBadge: { label: label("Recommended") },
+  selected: true,
+  trailing: {
+    kind: "check",
+    intent: "positive",
+    detail: { kind: "meta", text: label("Fast") },
+  },
+  onPress: () => {},
+};
+
+export const badCommandInTitleBadge: ListItemProps = {
+  kind: "action",
+  title: label("Option A"),
+  titleBadge: {
+    // @ts-expect-error Command cannot be placed in a ListItem titleBadge
+    label: command("Publish"),
+  },
+  onPress: () => {},
+};
+
+export const badCheckDetailSlot: ListItemProps = {
+  kind: "action",
+  title: label("Option B"),
+  trailing: {
+    kind: "check",
+    // @ts-expect-error check detail only allows badge or meta, not chevron
+    detail: { kind: "chevron" },
+  },
+  onPress: () => {},
+};
+
+export const badCommandInCheckDetail: ListItemProps = {
+  kind: "action",
+  title: label("Option C"),
+  trailing: {
+    kind: "check",
+    detail: {
+      kind: "badge",
+      // @ts-expect-error Command cannot be placed in a check detail badge
+      label: command("Publish"),
+    },
+  },
+  onPress: () => {},
+};
+
 // 6. Modal footer buttons cannot say "Close"
 export const badCloseInModal: ModalProps<ReturnType<typeof command<"Close">>> = {
   open: true,

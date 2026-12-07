@@ -13,9 +13,11 @@ export { List, ListItem } from "./components/ListItem";
 export type {
   ActionListItemProps,
   LinkListItemProps,
+  ListBadge,
   ListItemProps,
   ListLeadingSlot,
   ListProps,
+  ListTrailingDetail,
   ListTrailingSlot,
   StaticListItemProps,
 } from "./components/ListItem";
