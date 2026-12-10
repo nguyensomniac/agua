@@ -1,4 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { AGUA_TYPE_PX, AGUA_TYPE_STEPS } from "./tokens/types";
+
+const ALLOWED_FONT_SIZES = new Set<number>(Object.values(AGUA_TYPE_PX));
+const ALLOWED_TYPE_VAR_NAMES = new Set<string>(
+  AGUA_TYPE_STEPS.map((step) => `--agua-text-${step}`),
+);
+const ALLOWED_FONT_SIZE_LIST = AGUA_TYPE_STEPS.map((s) => `${AGUA_TYPE_PX[s]}px`).join(", ");
+const ILLUSTRATIVE_TYPE_OPT_OUT = "agua-illustrative-type";
 
 const FORBIDDEN_PATTERNS: readonly { name: string; regex: RegExp }[] = [
   {
@@ -1108,6 +1116,141 @@ export function findPopoverCloseButtonViolations(relPath: string, content: strin
   return violations;
 }
 
+const CSS_FONT_SIZE_DECL_REGEX = /\bfont-size\s*:\s*([^;{}]+)/gi;
+const TS_INLINE_FONT_SIZE_REGEX =
+  /\bfontSize\s*:\s*(?:(\d+(?:\.\d+)?)\b|["'](\d+(?:\.\d+)?)(px|rem)["'])/g;
+const TAILWIND_ARBITRARY_TEXT_SIZE_REGEX = /\btext-\[(\d+(?:\.\d+)?)(px|rem)\]/g;
+const TAILWIND_SUB12_TEXT_REGEX = /\btext-(?:2xs|3xs)\b/g;
+
+function getLineAtOffset(content: string, offset: number): { lineNumber: number; lineText: string } {
+  const before = content.slice(0, offset);
+  const lineNumber = before.split("\n").length;
+  const lineStart = before.lastIndexOf("\n") + 1;
+  const nextNewline = content.indexOf("\n", offset);
+  const lineEnd = nextNewline === -1 ? content.length : nextNewline;
+  return { lineNumber, lineText: content.slice(lineStart, lineEnd) };
+}
+
+function maskCssComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+}
+
+function maskTsComments(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:\\])\/\/[^\n]*/g, (m, prefix: string) => prefix + " ".repeat(m.length - prefix.length));
+}
+
+export function findFontSizeViolations(relPath: string, content: string): string[] {
+  const violations: string[] = [];
+
+  if (relPath.endsWith(".css")) {
+    const isCoreStylesheet = relPath === "agua/styles/agua.css";
+    const masked = maskCssComments(content);
+
+    for (const match of masked.matchAll(CSS_FONT_SIZE_DECL_REGEX)) {
+      const offset = match.index ?? 0;
+      const { lineNumber, lineText } = getLineAtOffset(content, offset);
+      if (lineText.includes(ILLUSTRATIVE_TYPE_OPT_OUT)) continue;
+
+      const rawValue = stripCssImportant(match[1] ?? "");
+      if (/^(?:inherit|initial|unset|revert|revert-layer)$/i.test(rawValue)) continue;
+
+      const varMatch = rawValue.match(/^var\(\s*(--[a-z0-9-]+)\s*\)$/i);
+      if (varMatch) {
+        if (!ALLOWED_TYPE_VAR_NAMES.has(varMatch[1]!)) {
+          violations.push(
+            `${relPath}:${lineNumber}: font-size ${rawValue} is not an Agua type token (allowed: ${[...ALLOWED_TYPE_VAR_NAMES].join(", ")})`,
+          );
+        }
+        continue;
+      }
+
+      const pxMatch = rawValue.match(/^(\d+(?:\.\d+)?)px$/i);
+      if (pxMatch) {
+        const px = Number(pxMatch[1]);
+        if (isCoreStylesheet) {
+          violations.push(
+            `${relPath}:${lineNumber}: raw font-size ${rawValue} in core stylesheet — use var(--agua-text-*)`,
+          );
+        } else if (!ALLOWED_FONT_SIZES.has(px)) {
+          violations.push(
+            `${relPath}:${lineNumber}: font-size ${rawValue} is off the 6-size Agua type ramp (${ALLOWED_FONT_SIZE_LIST}; min 12px unless marked ${ILLUSTRATIVE_TYPE_OPT_OUT})`,
+          );
+        }
+        continue;
+      }
+
+      const remMatch = rawValue.match(/^(\d+(?:\.\d+)?)rem$/i);
+      if (remMatch) {
+        const px = Math.round(Number(remMatch[1]) * 16 * 1000) / 1000;
+        if (isCoreStylesheet || !ALLOWED_FONT_SIZES.has(px)) {
+          violations.push(
+            `${relPath}:${lineNumber}: font-size ${rawValue} (${px}px) is off the 6-size Agua type ramp (${ALLOWED_FONT_SIZE_LIST}; min 12px unless marked ${ILLUSTRATIVE_TYPE_OPT_OUT})`,
+          );
+        }
+        continue;
+      }
+
+      violations.push(
+        `${relPath}:${lineNumber}: font-size ${rawValue} must use var(--agua-text-*) or an Agua type ramp step (${ALLOWED_FONT_SIZE_LIST})`,
+      );
+    }
+
+    return violations;
+  }
+
+  const masked = maskTsComments(content);
+
+  for (const match of masked.matchAll(TS_INLINE_FONT_SIZE_REGEX)) {
+    const offset = match.index ?? 0;
+    const { lineNumber, lineText } = getLineAtOffset(content, offset);
+    if (lineText.includes(ILLUSTRATIVE_TYPE_OPT_OUT)) continue;
+
+    const px =
+      match[1] !== undefined
+        ? Number(match[1])
+        : match[3] === "rem"
+          ? Math.round(Number(match[2]) * 16 * 1000) / 1000
+          : Number(match[2]);
+
+    if (!ALLOWED_FONT_SIZES.has(px)) {
+      violations.push(
+        `${relPath}:${lineNumber}: fontSize ${px}px is off the 6-size Agua type ramp (${ALLOWED_FONT_SIZE_LIST}; min 12px unless marked ${ILLUSTRATIVE_TYPE_OPT_OUT})`,
+      );
+    }
+  }
+
+  for (const match of masked.matchAll(TAILWIND_ARBITRARY_TEXT_SIZE_REGEX)) {
+    const offset = match.index ?? 0;
+    const { lineNumber, lineText } = getLineAtOffset(content, offset);
+    if (lineText.includes(ILLUSTRATIVE_TYPE_OPT_OUT)) continue;
+
+    const px =
+      match[2] === "rem"
+        ? Math.round(Number(match[1]) * 16 * 1000) / 1000
+        : Number(match[1]);
+
+    if (!ALLOWED_FONT_SIZES.has(px)) {
+      violations.push(
+        `${relPath}:${lineNumber}: ${match[0]} (${px}px) is off the 6-size Agua type ramp (${ALLOWED_FONT_SIZE_LIST}; min 12px unless marked ${ILLUSTRATIVE_TYPE_OPT_OUT})`,
+      );
+    }
+  }
+
+  for (const match of masked.matchAll(TAILWIND_SUB12_TEXT_REGEX)) {
+    const offset = match.index ?? 0;
+    const { lineNumber, lineText } = getLineAtOffset(content, offset);
+    if (lineText.includes(ILLUSTRATIVE_TYPE_OPT_OUT)) continue;
+
+    violations.push(
+      `${relPath}:${lineNumber}: ${match[0]} is below the 12px floor (allowed: ${ALLOWED_FONT_SIZE_LIST})`,
+    );
+  }
+
+  return violations;
+}
+
 describe("agua repo-wide hygiene ratchet", () => {
   test("product code outside src/agua/ has no cursor-pointer, raw form/button elements, non-code monospace, rounded left-only borders, or popover close buttons", async () => {
     const violations: string[] = [];
@@ -1134,6 +1277,74 @@ describe("agua repo-wide hygiene ratchet", () => {
       throw new Error(`Agua hygiene violations:\n${violations.join("\n")}`);
     }
     expect(violations).toEqual([]);
+  });
+
+  test("all source files adhere to the 6-size Agua type ramp (12 / 14 / 16 / 20 / 24 / 32px, 12px floor)", async () => {
+    const violations: string[] = [];
+    const glob = new Bun.Glob("**/*.{ts,tsx,css}");
+    const sourceRoot = `${import.meta.dir}/..`;
+
+    for await (const relPath of glob.scan({ cwd: sourceRoot, onlyFiles: true })) {
+      if (relPath.includes(".test.")) continue;
+      const content = await Bun.file(`${sourceRoot}/${relPath}`).text();
+      violations.push(...findFontSizeViolations(relPath, content));
+    }
+
+    // Verify agua.css defines exactly the 6 canonical --agua-text-* tokens matching AGUA_TYPE_PX
+    const aguaCss = await Bun.file(`${sourceRoot}/agua/styles/agua.css`).text();
+    const definedVars = new Map<string, number>();
+    for (const m of aguaCss.matchAll(/(--agua-text-[a-z0-9-]+)\s*:\s*(\d+(?:\.\d+)?)px\s*;/gi)) {
+      definedVars.set(m[1]!, Number(m[2]));
+    }
+    expect(definedVars.size).toBe(AGUA_TYPE_STEPS.length);
+    for (const step of AGUA_TYPE_STEPS) {
+      expect(definedVars.get(`--agua-text-${step}`)).toBe(AGUA_TYPE_PX[step]);
+    }
+
+    if (violations.length > 0) {
+      throw new Error(`Agua type ramp violations:\n${violations.join("\n")}`);
+    }
+    expect(violations).toEqual([]);
+  });
+
+  test("type-ramp rule rejects sub-12px and off-ramp font sizes while allowing the 6 ramp steps and illustrative opt-out", () => {
+    // Disallowed CSS sizes (< 12px and off-ramp)
+    expect(findFontSizeViolations("styles.css", `.badge { font-size: 11.5px; }`)).toHaveLength(1);
+    expect(findFontSizeViolations("styles.css", `.caption { font-size: 10px; }`)).toHaveLength(1);
+    expect(findFontSizeViolations("styles.css", `.label { font-size: 15px; }`)).toHaveLength(1);
+    expect(findFontSizeViolations("styles.css", `.hero { font-size: 40px; }`)).toHaveLength(1);
+    expect(findFontSizeViolations("styles.css", `.tiny { font-size: 0.625rem; }`)).toHaveLength(1);
+    expect(
+      findFontSizeViolations("agua/styles/agua.css", `.agua-btn { font-size: 16px; }`),
+    ).toHaveLength(1);
+
+    // Disallowed TSX inline & Tailwind sizes
+    expect(findFontSizeViolations("Card.tsx", `<span style={{ fontSize: 11 }} />`)).toHaveLength(1);
+    expect(findFontSizeViolations("Card.tsx", `<span style={{ fontSize: "13px" }} />`)).toHaveLength(1);
+    expect(findFontSizeViolations("Card.tsx", `<span className="text-[10px]" />`)).toHaveLength(1);
+    expect(findFontSizeViolations("Card.tsx", `<span className="text-2xs" />`)).toHaveLength(1);
+
+    // Allowed CSS tokens, ramp sizes, and illustrative opt-out
+    expect(
+      findFontSizeViolations("agua/styles/agua.css", `.agua-btn { font-size: var(--agua-text-md); }`),
+    ).toEqual([]);
+    expect(
+      findFontSizeViolations("styles.css", `.a { font-size: 12px; } .b { font-size: 1rem; } .c { font-size: 32px; }`),
+    ).toEqual([]);
+    expect(
+      findFontSizeViolations("styles.css", `.wordmark { font-size: 56px; /* agua-illustrative-type */ }`),
+    ).toEqual([]);
+
+    // Allowed TSX ramp sizes, tokens, and illustrative opt-out
+    expect(
+      findFontSizeViolations("Card.tsx", `<span style={{ fontSize: 16 }} />`),
+    ).toEqual([]);
+    expect(
+      findFontSizeViolations("Card.tsx", `<span style={{ fontSize: AGUA_TYPE_VAR.md }} />`),
+    ).toEqual([]);
+    expect(
+      findFontSizeViolations("Card.tsx", `<span style={{ fontSize: 56 }} /* agua-illustrative-type */ />`),
+    ).toEqual([]);
   });
 
   test("rounded left-only border rule rejects border-left + border-radius when other three borders are unset", () => {

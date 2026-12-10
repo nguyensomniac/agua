@@ -48,8 +48,9 @@ export function AboutPage() {
       <section className="about-section">
         <h2 className="about-h2">2. Tonal surfaces &amp; P3 color</h2>
         <p className="about-p">
-          Typography runs on <strong>ABC Oracle</strong> at a 16px body scale with tighter
-          display tracking. Surfaces rely on ultra-fine achromatic tonal stepping (
+          Typography runs on <strong>ABC Oracle</strong> across a strict 6-size ramp on a 16px
+          base with a 12px floor (<code>12 / 14 / 16 / 20 / 24 / 32px</code>). Surfaces rely on
+          ultra-fine achromatic tonal stepping (
           <code>#ffffff</code> canvas, <code>#f7f7f7</code> containers, <code>#f0f0f0</code>{" "}
           hover, borderless modals) with a matching dark charcoal scale—zero backdrop blur and
           zero drop-shadow clutter.

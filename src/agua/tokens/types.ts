@@ -72,6 +72,30 @@ export const AGUA_SPACE_VAR = {
   8: "var(--agua-space-8)",
 } as const satisfies Record<AguaSpaceStep, string>;
 
+/** 6-step type ramp on a 16px base with a 12px floor, backed by `--agua-text-*` CSS variables. */
+export const AGUA_TYPE_STEPS = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
+export type AguaTypeStep = (typeof AGUA_TYPE_STEPS)[number];
+
+export const AGUA_TYPE_PX = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 20,
+  xl: 24,
+  "2xl": 32,
+} as const satisfies Record<AguaTypeStep, number>;
+
+export type AguaTypePx = (typeof AGUA_TYPE_PX)[AguaTypeStep];
+
+export const AGUA_TYPE_VAR = {
+  xs: "var(--agua-text-xs)",
+  sm: "var(--agua-text-sm)",
+  md: "var(--agua-text-md)",
+  lg: "var(--agua-text-lg)",
+  xl: "var(--agua-text-xl)",
+  "2xl": "var(--agua-text-2xl)",
+} as const satisfies Record<AguaTypeStep, string>;
+
 /** Lush multi-stop ambient elevation scale backed by `--agua-shadow-*` CSS variables. */
 export const AGUA_SHADOWS = ["none", "sm", "md", "lg"] as const;
 export type AguaShadow = (typeof AGUA_SHADOWS)[number];

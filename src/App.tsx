@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { DialRoot, useDialKit } from "dialkit";
 import "dialkit/styles.css";
 import {
+  AGUA_TYPE_PX,
+  AGUA_TYPE_STEPS,
+  AGUA_TYPE_VAR,
   AguaToaster,
   Button,
   command,
@@ -550,6 +553,29 @@ export function App() {
                   onPress={() => setDeleteOpen(true)}
                 />
               </div>
+            </div>
+          </section>
+
+          <section className="showcase-section">
+            <div className="showcase-section-head">
+              <h2 className="showcase-section-title">Typography</h2>
+              <span className="showcase-section-meta">6-size ramp · 16px base · 12px floor</span>
+            </div>
+
+            <div className="showcase-panel">
+              {AGUA_TYPE_STEPS.map((step) => (
+                <div key={step} className="showcase-labeled-row">
+                  <span className="showcase-row-label">
+                    {step} · {AGUA_TYPE_PX[step]}px
+                  </span>
+                  <span
+                    className="showcase-type-sample"
+                    style={{ fontSize: AGUA_TYPE_VAR[step] }}
+                  >
+                    ABC Oracle — {`--agua-text-${step}`}
+                  </span>
+                </div>
+              ))}
             </div>
           </section>
 

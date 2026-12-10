@@ -97,6 +97,9 @@ export {
   AGUA_SPACE_STEPS,
   AGUA_SPACE_VAR,
   AGUA_SPACES,
+  AGUA_TYPE_PX,
+  AGUA_TYPE_STEPS,
+  AGUA_TYPE_VAR,
 } from "./tokens/types";
 export type {
   AguaButtonIntent,
@@ -113,4 +116,6 @@ export type {
   AguaSpace,
   AguaSpacePx,
   AguaSpaceStep,
+  AguaTypePx,
+  AguaTypeStep,
 } from "./tokens/types";

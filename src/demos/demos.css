@@ -16,14 +16,14 @@
 }
 
 .app-nav-name {
-  font-size: 20px;
+  font-size: var(--agua-text-lg);
   font-weight: 500;
   letter-spacing: -0.025em;
   color: var(--agua-fg-primary);
 }
 
 .app-nav-tag {
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   color: var(--agua-fg-tertiary);
 }
 
@@ -59,7 +59,7 @@
 }
 
 .demo-eyebrow {
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   font-weight: 500;
   color: var(--agua-fg-tertiary);
   letter-spacing: -0.005em;
@@ -67,7 +67,7 @@
 
 .demo-title {
   margin: 0;
-  font-size: 36px;
+  font-size: var(--agua-text-2xl);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.032em;
@@ -96,13 +96,13 @@
 
 .demo-section-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--agua-text-lg);
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 
 .demo-section-meta {
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   color: var(--agua-fg-tertiary);
 }
 
@@ -192,7 +192,7 @@
 }
 
 .gallery-tile-title {
-  font-size: 14px;
+  font-size: var(--agua-text-sm);
   font-weight: 500;
   color: var(--agua-fg-primary);
   overflow: hidden;
@@ -201,7 +201,7 @@
 }
 
 .gallery-tile-meta {
-  font-size: 12.5px;
+  font-size: var(--agua-text-xs);
   color: var(--agua-fg-secondary);
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -234,7 +234,7 @@
 
 .finance-balance {
   margin: 0;
-  font-size: 46px;
+  font-size: var(--agua-text-2xl);
   font-weight: 500;
   line-height: 1.04;
   letter-spacing: -0.038em;
@@ -246,7 +246,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: var(--agua-text-md);
   font-weight: 500;
   color: var(--agua-positive-fg);
   font-variant-numeric: tabular-nums;
@@ -286,13 +286,13 @@
 }
 
 .finance-card-label {
-  font-size: 14.5px;
+  font-size: var(--agua-text-sm);
   font-weight: 500;
   color: var(--agua-fg-secondary);
 }
 
 .finance-card-tag {
-  font-size: 12.5px;
+  font-size: var(--agua-text-xs);
   font-weight: 500;
   padding: 3px 9px;
   border-radius: 999px;
@@ -301,7 +301,7 @@
 }
 
 .finance-card-amount {
-  font-size: 26px;
+  font-size: var(--agua-text-xl);
   font-weight: 500;
   letter-spacing: -0.028em;
   font-variant-numeric: tabular-nums;
@@ -309,7 +309,7 @@
 }
 
 .finance-card-sub {
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   color: var(--agua-fg-tertiary);
 }
 
@@ -323,7 +323,7 @@
 }
 
 .finance-currency {
-  font-size: 28px;
+  font-size: var(--agua-text-xl);
   font-weight: 500;
   color: var(--agua-fg-tertiary);
 }
@@ -333,7 +333,7 @@
   border: none;
   background: transparent;
   font-family: var(--agua-font-sans);
-  font-size: 32px;
+  font-size: var(--agua-text-2xl);
   font-weight: 500;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -361,7 +361,7 @@
 
 .about-title {
   margin: 0;
-  font-size: 40px;
+  font-size: var(--agua-text-2xl);
   font-weight: 500;
   line-height: 1.08;
   letter-spacing: -0.035em;
@@ -370,7 +370,7 @@
 
 .about-lead {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--agua-text-lg);
   line-height: 1.5;
   letter-spacing: -0.012em;
   color: var(--agua-fg-secondary);
@@ -384,7 +384,7 @@
 
 .about-h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--agua-text-lg);
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.022em;
@@ -393,7 +393,7 @@
 
 .about-p {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--agua-text-md);
   line-height: 1.62;
   color: var(--agua-fg-secondary);
 }
@@ -406,7 +406,7 @@
 
 .about-p code,
 .about-list code {
-  font-size: 14px;
+  font-size: var(--agua-text-sm);
   padding: 2px 6px;
   border-radius: 7px;
   background: var(--agua-surface-subtle);
@@ -419,7 +419,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 16.5px;
+  font-size: var(--agua-text-md);
   line-height: 1.6;
   color: var(--agua-fg-secondary);
 }
@@ -447,14 +447,14 @@
 }
 
 .about-metric-value {
-  font-size: 24px;
+  font-size: var(--agua-text-xl);
   font-weight: 500;
   letter-spacing: -0.028em;
   color: var(--agua-fg-primary);
 }
 
 .about-metric-label {
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   line-height: 1.4;
   color: var(--agua-fg-secondary);
 }
@@ -465,7 +465,7 @@
   border-radius: 20px;
   background: var(--agua-surface-subtle);
   overflow-x: auto;
-  font-size: 13.5px;
+  font-size: var(--agua-text-sm);
   line-height: 1.6;
   color: var(--agua-fg-primary);
 }
